@@ -1,0 +1,99 @@
+﻿# Guide — spaghetti vs box plots (pair IV-D: groups IV-7 and IV-8)
+
+What we built, the decisions we made, and how to run everything.
+The challenge itself is summarised in [TASK.md](TASK.md); the teacher's data pipeline in [README.md](README.md).
+
+## Folder structure
+```
+README.md      teacher's README for the data pipeline
+TASK.md        the challenge (from the course slides)
+GUIDE.md       this file
+taim_era5.py   teacher's data pipeline
+data/          era5/*.nc, era5_archive.csv, episodes.csv/.xlsx, episodes_members.csv/.json
+shared/        the experiment app used by both conditions:
+               experiment.html, preview.html, server.py, common.js (episode data + class palette), lib/ (Vega)
+spaghetti/     IV-8 (Felicia, Anabel): spaghetti.js — the spaghetti chart
+boxplot/       IV-7 (Patricija, Hanga): boxplot.js — the box-plot chart (empty template, designed by IV-7)
+results/       test/, pilot/, real/ — one CSV per participant (P01_spaghetti.csv, ...)
+analysis/      analyze.py (+ generated analysis_<mode>_*.csv)
+```
+
+## Setup
+Python 3.9+ with:
+```
+pip install cdsapi xarray netCDF4 numpy pandas openpyxl
+```
+Only pandas is needed to run the experiment server and the analysis; the rest is for the pipeline.
+
+## Running sessions
+Start the server from the project folder:
+```
+python shared/server.py
+```
+then open `experiment.html` with a **condition** and a **mode** (the server prints all links):
+
+| mode | link (spaghetti; use `condition=boxplot` for box plots) | trials | saved in | in git |
+|---|---|---|---|---|
+| test | http://localhost:8000/shared/experiment.html?condition=spaghetti | 3 | `results/test/` | no |
+| pilot | http://localhost:8000/shared/experiment.html?condition=spaghetti&mode=pilot | 20 | `results/pilot/` | yes |
+| real | http://localhost:8000/shared/experiment.html?condition=spaghetti&mode=real | 20 | `results/real/` | yes |
+
+- **One app for both conditions:** the experiment around the chart (instructions, questions, timing, logging, order) and the data are shared. Each group designs its whole chart (axes, marks, reference lines, size) in `<condition>/<condition>.js`, plus the one sentence describing it.
+- The link without `&mode=` is always a **test** run, so a careless run never ends up in the real data. A link without `condition=` shows an error instead of starting.
+- Participant numbers are assigned automatically by the server, per condition (next free number: P01_spaghetti, P01_boxplot, …). Participants never type anything.
+- Preview any episode in any condition: http://localhost:8000/shared/preview.html?condition=spaghetti&episode=E19
+- Test/pilot show a small orange label in the corner; real shows nothing.
+- One participant at a time per server (numbers come from the saved files; an abandoned session doesn't use up a number).
+- If the server is not running, the page downloads the CSV to the browser's Downloads folder instead.
+
+## Analysis
+```
+python analysis/analyze.py          (real)
+python analysis/analyze.py pilot
+python analysis/analyze.py test
+```
+Scores every trial against `data/episodes.csv` and prints, per participant and per condition:
+
+| column | meaning |
+|---|---|
+| `accuracy_pct` | % decisions correct vs what really happened |
+| `normative_pct` | % matching the optimal rule (GO only if p < 0.125) |
+| `total_cost` | € over all trials (cancel €5k; GO + exceeded €40k) |
+| `mean_confidence` | average slider value |
+| `overconfidence_pp` | confidence − accuracy (+ overconfident, − underconfident) |
+| `prob_error_pp` | question 3 estimate vs real p, in percentage points |
+| `mean/median_decision_s` | seconds from chart shown to GO/CANCEL click |
+
+Plus a calibration table (stated confidence bins vs % actually correct). Results CSVs deliberately contain no outcome or score — scoring only happens here.
+
+## How the data was made
+All pipeline commands were run with the **default settings** (as the class agreed), on March–May 2026:
+`build` → `select` → `export`.
+
+- `build`: 736 candidate episodes, all with a real outcome; p distribution 317 (<.02) / 0 / 45 ambiguous / 24 / 29 / 321 (>.98).
+- `select`: 20 episodes (6 clear GO, 7 ambiguous, 2 middle, 5 clear CANCEL), 0 excluded by the guard; sum p = 7.1 vs 7 exceeded → **calibration gap −0.10**. Ambiguous band covers p = 0.1 / 0.2 / 0.3 with both outcomes; all p = 0 and p = 1.0 episodes verified.
+- `export`: 20 episodes × 10 members; re-computing p from the window rows matches `episodes.csv` exactly.
+- Normatively: p = 0.1 episodes (E07–E09) are **GO**, p ≥ 0.2 are **CANCEL** — these are where reading only the mean goes wrong.
+- `build` does not print the reliability table README §10 mentions — do the calibration check from `data/era5_archive.csv` if needed.
+- To re-run the pipeline: run it from inside `data/` (`cd data`, then `python ../taim_era5.py export`), because it reads and writes in the current folder. **Never re-run `build`/`select` with other settings** — the class must share the same 20 episodes.
+
+## Design decisions in the prototype
+- **Vega-Lite** (libraries saved in `shared/lib/` so nothing loads from the internet during sessions).
+- **Shared (`shared/common.js`):** only `episodeData(episode)` (loads the CSV, keeps one episode, adds `hours` = time until transfer, 0 = transfer), `LIMIT` (5 m/s) and `COLORS` (the class palette, placeholder for now).
+- **Spaghetti (`spaghetti/spaghetti.js`):** 10 lines, same colour (`#4fc3f7`) and opacity (0.7), exceeders not highlighted.
+- **Box plot (`boxplot/boxplot.js`, designed by IV-7, currently an empty template):** spec from the slides: one box per time step, median, box p25–p75, whiskers min–max, no outlier points. Each chart file defines `CHARTS.<condition> = { description, spec: episode => <full Vega-Lite spec> }` and starts its spec from `...episodeData(episode)`; `experiment.html` and `preview.html` already load both files.
+- **Trial layout (shared):** chart fills the left of the screen (full height), questions in a 340 px column on the right; no scrolling on a 1366×768 laptop. Charts should use `width/height: "container"` to fill that space.
+- **Spaghetti axes (our design), fixed for every trial and screen size** (fixed tick values, 1 m/s steps, font 13–14 px): x = 48 h … transfer (labelled "48 h … 6 h, transfer", title "time until transfer", 1.5 h padding each side so boxes aren't cut off), y = 0–16 m/s (max wind in the data is 15.09).
+- **x-axis aligned to the window, not to `step`:** the window is always the last step of an episode.
+- **Short lead-ups (decision: keep as is):** the data starts on 1 March, so E13 (2 Mar 21:00) starts at ~45 h and E19 (2 Mar 00:00) at 24 h. Same for all groups. For the report → threats to validity: *"E13 and E19 show a shorter lead-up because the data starts on 1 March."*
+- **No interaction** apart from answering; no tooltips, no Vega menu.
+- **Dark mode**, background `#121212`.
+- **Task text:** helicopter narrative from the slides.
+- **Questions:** GO/CANCEL (required), confidence slider 50–100 % in steps of 5 (starts at 75), probability question on trials 4, 8, 12, 16, 20. Next is disabled until the required answers are given.
+- **Order:** balanced Latin square of the 20 episodes; participant N gets row N.
+- **Timing:** `decision_s` = chart drawn → GO/CANCEL click; `trial_s` = chart drawn → Next.
+
+## Git
+- `results/test/` is not committed; `results/pilot/` and `results/real/` are (backup).
+- `analysis/analysis_*.csv` are not committed (re-create with the analysis script).
+- Never commit `.cdsapirc` (personal CDS token) — it's in `.gitignore`.

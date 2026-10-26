@@ -1,0 +1,249 @@
+﻿<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Experiment</title>
+  <script src="lib/vega.js"></script>
+  <script src="lib/vega-lite.js"></script>
+  <script src="lib/vega-embed.js"></script>
+  <script src="common.js"></script>
+  <script src="../spaghetti/spaghetti.js"></script>
+  <script src="../boxplot/boxplot.js"></script>
+  <style>
+    body { background: #121212; color: #e0e0e0; font-family: sans-serif; margin: 24px; }
+    /* trial screen: chart fills the left, questions in a column on the right */
+    #trial:not(.hidden) { display: flex; gap: 32px; align-items: flex-start; }
+    #chart { flex: 1; min-width: 0; height: calc(100vh - 48px); }
+    #panel { width: 340px; flex-shrink: 0; }
+    button { background: #2a2a2a; color: #e0e0e0; border: 1px solid #555;
+             padding: 10px 24px; font-size: 16px; cursor: pointer; }
+    input { background: #2a2a2a; color: #e0e0e0; border: 1px solid #555;
+            padding: 8px; font-size: 16px; width: 80px; }
+    button:disabled { opacity: 0.4; cursor: default; }
+    .choice.selected { background: #4fc3f7; color: #121212; border-color: #4fc3f7; }
+    .question { margin: 16px 0; }
+    .task { max-width: 700px; line-height: 1.5; }
+    input[type=range] { width: 300px; accent-color: #4fc3f7; padding: 0; }
+    .hidden { display: none; }
+    #modeBadge { position: fixed; top: 10px; right: 10px; padding: 4px 10px;
+                 border: 1px solid #ff8a65; color: #ff8a65; font-size: 12px; }
+  </style>
+</head>
+<body>
+
+  <div id="modeBadge" class="hidden"></div>
+
+  <div id="start">
+    <h2>Offshore crew transfer</h2>
+    <div class="task">
+      <p>You are scheduling maintenance on an offshore wind turbine. The crew is flown out by a
+         heavily loaded helicopter, which can only fly if the wind at 100 m stays
+         <b>below 5 m/s</b> at the transfer time.</p>
+      <p>If you cancel, it costs <b>€5,000</b>. If you send the crew and the wind is too strong,
+         they must abort, which costs <b>€40,000</b>.</p>
+      <p><span id="chartDescription"></span> The transfer happens at the right edge of the
+         chart, marked <b>transfer</b>.</p>
+    </div>
+    <button id="startBtn">Start</button>
+  </div>
+
+  <div id="trial" class="hidden">
+    <div id="chart"></div>
+    <div id="panel">
+    <p id="counter"></p>
+    <div class="question">
+      <p>1. Do you send the crew?</p>
+      <button class="choice" data-choice="GO">GO</button>
+      <button class="choice" data-choice="CANCEL">CANCEL</button>
+    </div>
+    <div class="question">
+      <p>2. How confident are you in your decision? <span id="confValue">75</span>%</p>
+      <input id="conf" type="range" min="50" max="100" step="5" value="75">
+    </div>
+    <div class="question" id="probQ">
+      <p>3. What is the probability that the wind is above 5 m/s at the transfer time? (0–100 %)</p>
+      <input id="prob" type="number" min="0" max="100">
+    </div>
+    <button id="nextBtn" disabled>Next</button>
+    </div>
+  </div>
+
+  <div id="end" class="hidden">
+    <h2>Thank you!</h2>
+    <p id="saveStatus">Saving…</p>
+    <button id="downloadBtn">Download a copy</button>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+
+    // Condition comes from the link: ?condition=spaghetti or ?condition=boxplot
+    const CONDITION = params.get("condition");
+    if (!(CONDITION in CHARTS)) {
+      document.body.innerHTML = `<p>Unknown condition. Add <b>?condition=${Object.keys(CHARTS).join("</b> or <b>?condition=")}</b> to the link.</p>`;
+      throw new Error("unknown condition");
+    }
+    if (typeof CHARTS[CONDITION].spec !== "function") {
+      document.body.innerHTML = `<p>The ${CONDITION} chart has not been written yet (${CONDITION}/${CONDITION}.js).</p>`;
+      throw new Error("empty chart");
+    }
+    document.getElementById("chartDescription").textContent = CHARTS[CONDITION].description;
+
+    // Mode comes from the link: &mode=pilot or &mode=real, anything else is a test run
+    const requested = params.get("mode");
+    const MODE = ["pilot", "real"].includes(requested) ? requested : "test";
+    // Test runs are short; pilot and real always run all 20 trials
+    const N_TRIALS = MODE === "test" ? 3 : 20;
+
+    if (MODE !== "real") {
+      const badge = document.getElementById("modeBadge");
+      badge.textContent = `${MODE.toUpperCase()} MODE · ${N_TRIALS} trials`;
+      badge.classList.remove("hidden");
+    }
+
+    const EPISODES = ["E01","E02","E03","E04","E05","E06","E07","E08","E09","E10",
+                      "E11","E12","E13","E14","E15","E16","E17","E18","E19","E20"];
+
+    // Balanced Latin square: each participant number gets a different episode order
+    function latinOrder(pid) {
+      const n = EPISODES.length, r = (pid - 1) % n, order = [];
+      for (let j = 0; j < n; j++) {
+        const k = j % 2 === 1 ? (j + 1) / 2 : (n - j / 2) % n;
+        order.push(EPISODES[(k + r) % n]);
+      }
+      return order;
+    }
+
+    function makeSpec(episode) {
+      return CHARTS[CONDITION].spec(episode);
+    }
+
+    // Trial positions where question 3 (probability) is asked
+    const PROB_TRIALS = [4, 8, 12, 16, 20];
+
+    let pid = null, order = [], current = 0, choice = null;
+    let shownAt = null, decidedAt = null;
+    const results = [];
+
+    function show(id) {
+      for (const s of ["start", "trial", "end"]) {
+        document.getElementById(s).classList.toggle("hidden", s !== id);
+      }
+    }
+
+    function askProb() {
+      return PROB_TRIALS.includes(current + 1);
+    }
+
+    function updateNext() {
+      const probOk = !askProb() || document.getElementById("prob").value !== "";
+      document.getElementById("nextBtn").disabled = !(choice && probOk);
+    }
+
+    function showTrial() {
+      choice = null;
+      shownAt = null;
+      decidedAt = null;
+      document.querySelectorAll(".choice").forEach(b => b.classList.remove("selected"));
+      document.getElementById("conf").value = 75;
+      document.getElementById("confValue").textContent = 75;
+      document.getElementById("prob").value = "";
+      document.getElementById("probQ").classList.toggle("hidden", !askProb());
+      updateNext();
+      document.getElementById("counter").textContent = `Trial ${current + 1} of ${order.length}`;
+      // The clock starts when the chart has actually been drawn
+      vegaEmbed("#chart", makeSpec(order[current]), { actions: false })
+        .then(() => { shownAt = performance.now(); });
+    }
+
+    function toCSV(rows) {
+      const cols = Object.keys(rows[0]);
+      const lines = rows.map(r => cols.map(c => r[c] === null ? "" : r[c]).join(","));
+      return [cols.join(","), ...lines].join("\n");
+    }
+
+    function fileName() {
+      return `P${String(pid).padStart(2, "0")}_${CONDITION}.csv`;
+    }
+
+    function download() {
+      const blob = new Blob([toCSV(results)], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${MODE}_${fileName()}`;
+      a.click();
+    }
+
+    // Send the results to server.py, which writes them into results/<mode>/
+    function save() {
+      const status = document.getElementById("saveStatus");
+      fetch(`/save?mode=${MODE}&name=${fileName()}`, { method: "POST", body: toCSV(results) })
+        .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(name => { status.textContent = `Saved as results/${name}`; })
+        .catch(() => {
+          status.textContent = "Could not save to the results folder, downloading instead.";
+          download();
+        });
+    }
+
+    // Backup copy in the browser, in case the page is closed before the download
+    function backup() {
+      try { localStorage.setItem(`${MODE}_${fileName()}`, toCSV(results)); } catch (e) {}
+    }
+
+    document.querySelectorAll(".choice").forEach(b => {
+      b.onclick = () => {
+        if (shownAt === null) return;
+        choice = b.dataset.choice;
+        decidedAt = performance.now();
+        document.querySelectorAll(".choice").forEach(o => o.classList.toggle("selected", o === b));
+        updateNext();
+      };
+    });
+
+    document.getElementById("conf").oninput = e => {
+      document.getElementById("confValue").textContent = e.target.value;
+    };
+
+    document.getElementById("prob").oninput = updateNext;
+
+    // The server hands out the next free participant number for this mode
+    document.getElementById("startBtn").onclick = () => {
+      fetch(`/next?mode=${MODE}&condition=${CONDITION}`)
+        .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(n => {
+          pid = Number(n);
+          order = latinOrder(pid).slice(0, N_TRIALS);
+          current = 0;
+          show("trial");
+          showTrial();
+        })
+        .catch(() => alert("Server not reachable. Start it with: python shared/server.py"));
+    };
+
+    document.getElementById("nextBtn").onclick = () => {
+      const prob = document.getElementById("prob").value;
+      const now = performance.now();
+      results.push({
+        participant: pid,
+        mode: MODE,
+        condition: CONDITION,
+        trial: current + 1,
+        episode: order[current],
+        choice: choice,
+        confidence: Number(document.getElementById("conf").value),
+        probability: askProb() ? Number(prob) : null,
+        decision_s: ((decidedAt - shownAt) / 1000).toFixed(2),
+        trial_s: ((now - shownAt) / 1000).toFixed(2),
+        timestamp: new Date().toISOString()
+      });
+      backup();
+      current++;
+      if (current < order.length) showTrial();
+      else { show("end"); save(); }
+    };
+
+    document.getElementById("downloadBtn").onclick = download;
+  </script>
+</body>
+</html>
