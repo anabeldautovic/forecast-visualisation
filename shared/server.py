@@ -2,7 +2,7 @@
 
 Run from the project folder:  python shared/server.py
 Then open experiment.html with a condition and a mode, e.g.
-    http://localhost:8000/shared/experiment.html?condition=spaghetti             test  (3 trials, not in git)
+    http://localhost:8000/shared/experiment.html?condition=spaghetti             test  (20 trials, not in git)
     http://localhost:8000/shared/experiment.html?condition=spaghetti&mode=pilot  pilot (20 trials)
     http://localhost:8000/shared/experiment.html?condition=boxplot&mode=real     real  (20 trials)
 """

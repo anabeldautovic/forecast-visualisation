@@ -92,8 +92,8 @@
     // Mode comes from the link: &mode=pilot or &mode=real, anything else is a test run
     const requested = params.get("mode");
     const MODE = ["pilot", "real"].includes(requested) ? requested : "test";
-    // Test runs are short; pilot and real always run all 20 trials
-    const N_TRIALS = MODE === "test" ? 3 : 20;
+    // Every mode runs all 20 trials
+    const N_TRIALS = 20;
 
     if (MODE !== "real") {
       const badge = document.getElementById("modeBadge");

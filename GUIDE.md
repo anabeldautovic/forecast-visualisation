@@ -34,7 +34,7 @@ then open `experiment.html` with a **condition** and a **mode** (the server prin
 
 | mode | link (spaghetti; use `condition=boxplot` for box plots) | trials | saved in | in git |
 |---|---|---|---|---|
-| test | http://localhost:8000/shared/experiment.html?condition=spaghetti | 3 | `results/test/` | no |
+| test | http://localhost:8000/shared/experiment.html?condition=spaghetti | 20 | `results/test/` | no |
 | pilot | http://localhost:8000/shared/experiment.html?condition=spaghetti&mode=pilot | 20 | `results/pilot/` | yes |
 | real | http://localhost:8000/shared/experiment.html?condition=spaghetti&mode=real | 20 | `results/real/` | yes |
 
