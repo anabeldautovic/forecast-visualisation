@@ -10,23 +10,30 @@
   <script src="../spaghetti/spaghetti.js"></script>
   <script src="../boxplot/boxplot.js"></script>
   <style>
-    body { background: #121212; color: #e0e0e0; font-family: sans-serif; margin: 24px; }
+    /* colours from the class palette (same values as COLORS in common.js) */
+    body { background: #000000; color: #A8ACB0; font-family: sans-serif; margin: 24px; }
     /* trial screen: chart fills the left, questions in a column on the right */
     #trial:not(.hidden) { display: flex; gap: 32px; align-items: flex-start; }
     #chart { flex: 1; min-width: 0; height: calc(100vh - 48px); }
     #panel { width: 340px; flex-shrink: 0; }
-    button { background: #2a2a2a; color: #e0e0e0; border: 1px solid #555;
+    button { background: #1B3537; color: #A8ACB0; border: 1px solid #494F5B;
              padding: 10px 24px; font-size: 16px; cursor: pointer; }
-    input { background: #2a2a2a; color: #e0e0e0; border: 1px solid #555;
+    input { background: #1B3537; color: #A8ACB0; border: 1px solid #494F5B;
             padding: 8px; font-size: 16px; width: 80px; }
     button:disabled { opacity: 0.4; cursor: default; }
-    .choice.selected { background: #4fc3f7; color: #121212; border-color: #4fc3f7; }
+    .choice.selected { background: #B9F1EB; color: #000000; border-color: #B9F1EB; }
     .question { margin: 16px 0; }
     .task { max-width: 700px; line-height: 1.5; }
-    input[type=range] { width: 300px; accent-color: #4fc3f7; padding: 0; }
+    /* slider drawn in palette colours instead of the browser's white default */
+    input[type=range] { -webkit-appearance: none; appearance: none; width: 300px; height: 8px;
+                        padding: 0; background: #1B3537; border: 1px solid #494F5B; border-radius: 4px; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px;
+                        border-radius: 50%; background: #397D7B; border: 2px solid #A8ACB0; cursor: pointer; }
+    input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%;
+                        background: #397D7B; border: 2px solid #A8ACB0; cursor: pointer; }
     .hidden { display: none; }
     #modeBadge { position: fixed; top: 10px; right: 10px; padding: 4px 10px;
-                 border: 1px solid #ff8a65; color: #ff8a65; font-size: 12px; }
+                 border: 1px solid #C58B50; color: #C58B50; font-size: 12px; }
   </style>
 </head>
 <body>

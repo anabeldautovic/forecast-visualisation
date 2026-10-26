@@ -79,15 +79,15 @@ All pipeline commands were run with the **default settings** (as the class agree
 
 ## Design decisions in the prototype
 - **Vega-Lite** (libraries saved in `shared/lib/` so nothing loads from the internet during sessions).
-- **Shared (`shared/common.js`):** only `episodeData(episode)` (loads the CSV, keeps one episode, adds `hours` = time until transfer, 0 = transfer), `LIMIT` (5 m/s) and `COLORS` (the class palette, placeholder for now).
-- **Spaghetti (`spaghetti/spaghetti.js`):** 10 lines, same colour (`#4fc3f7`) and opacity (0.7), exceeders not highlighted.
+- **Shared (`shared/common.js`):** only `episodeData(episode)` (loads the CSV, keeps one episode, adds `hours` = time until transfer, 0 = transfer), `LIMIT` (5 m/s) and `COLORS` (the class palette).
+- **Spaghetti (`spaghetti/spaghetti.js`):** 10 lines, same colour (`#5CCDBF`, "Item #1") and opacity (0.7), exceeders not highlighted.
 - **Box plot (`boxplot/boxplot.js`, designed by IV-7, currently an empty template):** spec from the slides: one box per time step, median, box p25–p75, whiskers min–max, no outlier points. Each chart file defines `CHARTS.<condition> = { description, spec: episode => <full Vega-Lite spec> }` and starts its spec from `...episodeData(episode)`; `experiment.html` and `preview.html` already load both files.
 - **Trial layout (shared):** chart fills the left of the screen (full height), questions in a 340 px column on the right; no scrolling on a 1366×768 laptop. Charts should use `width/height: "container"` to fill that space.
 - **Spaghetti axes (our design), fixed for every trial and screen size** (fixed tick values, 1 m/s steps, font 13–14 px): x = 48 h … transfer (labelled "48 h … 6 h, transfer", title "time until transfer", 1.5 h padding each side so boxes aren't cut off), y = 0–16 m/s (max wind in the data is 15.09).
 - **x-axis aligned to the window, not to `step`:** the window is always the last step of an episode.
 - **Short lead-ups (decision: keep as is):** the data starts on 1 March, so E13 (2 Mar 21:00) starts at ~45 h and E19 (2 Mar 00:00) at 24 h. Same for all groups. For the report → threats to validity: *"E13 and E19 show a shorter lead-up because the data starts on 1 March."*
 - **No interaction** apart from answering; no tooltips, no Vega menu.
-- **Dark mode**, background `#121212`.
+- **Dark mode + class palette:** background `#000000`, text `#A8ACB0`, forecast marks `#5CCDBF`, limit line `#F4A654`, grid `#1B3537`, buttons `#1B3537` with `#B9F1EB` for the selected answer. Chart colours live in `COLORS` in `shared/common.js`; the page colours in the `<style>` of `experiment.html` use the same values.
 - **Task text:** helicopter narrative from the slides.
 - **Questions:** GO/CANCEL (required), confidence slider 50–100 % in steps of 5 (starts at 75), probability question on trials 4, 8, 12, 16, 20. Next is disabled until the required answers are given.
 - **Order:** balanced Latin square of the 20 episodes; participant N gets row N.

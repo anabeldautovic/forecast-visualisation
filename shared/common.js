@@ -6,15 +6,18 @@ const CHARTS = {};
 const LIMIT = 5;  // m/s at 100 m, the limit from the task
 
 // The class-wide colour-blind-safe palette (required to be the same for everyone).
-// Placeholder values until the class agrees on it.
+// The comments give each colour's name in the palette.
 const COLORS = {
-  background: "#121212",
-  data: "#4fc3f7",
-  limit: "#ff8a65",
-  transfer: "#e0e0e0",
-  text: "#e0e0e0",
-  grid: "#333",
-  axis: "#666"
+  background: "#000000",  // Background
+  text: "#A8ACB0",        // Text #1
+  highlight: "#B9F1EB",   // Highlight
+  data: "#5CCDBF",        // Item #1  - the forecast marks
+  limit: "#F4A654",       // Item #2  - the 5 m/s limit
+  accentText: "#C58B50",  // Text #2
+  band: "#397D7B",        // Band #2
+  axis: "#494F5B",        // Text #3
+  grid: "#1B3537",        // Band #3
+  transfer: "#A8ACB0"     // the transfer line, same as the text
 };
 
 // Data for one episode: every member's wind per time step, plus `hours`
