@@ -47,6 +47,7 @@ Each pair = one summary encoding vs one frequency encoding; each group is the ot
 - **One shared colour-blind-safe palette** agreed by the whole class (colour must not be a confound).
 - **The historical data (ground truth) must never be shown** to participants.
 - Same data · same number of trials · same protocol across conditions — only the encoding changes.
+- **At the end of the session, participants see a visualisation of how well they did.** It must be the same for the whole class (to be defined together; not designed yet).
 
 ## The participant task
 Scenario: scheduling maintenance on an offshore wind turbine; crew transfer allowed only if wind at 100 m stays below the limit during the window.
