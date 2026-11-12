@@ -13,7 +13,7 @@ data/          era5/*.nc, era5_archive.csv, episodes.csv/.xlsx, episodes_members
 shared/        the experiment app used by both conditions:
                experiment.html, preview.html, server.py, common.js (episode data + class palette), lib/ (Vega)
 spaghetti/     IV-8 (Felicia, Anabel): spaghetti.js — the spaghetti chart
-boxplot/       IV-7 (Patricija, Hanga): boxplot.js — the box-plot chart (empty template, designed by IV-7)
+boxplot/       IV-7 (Patricija, Hanga): boxplot.js — the box-plot chart
 results/       test/, pilot/, real/ — one CSV per participant (P01_spaghetti.csv, ...)
 analysis/      analyze.py (+ generated analysis_<mode>_*.csv)
 ```
@@ -81,7 +81,7 @@ All pipeline commands were run with the **default settings** (as the class agree
 - **Vega-Lite** (libraries saved in `shared/lib/` so nothing loads from the internet during sessions).
 - **Shared (`shared/common.js`):** only `episodeData(episode)` (loads the CSV, keeps one episode, adds `hours` = time until transfer, 0 = transfer), `LIMIT` (5 m/s) and `COLORS` (the class palette).
 - **Spaghetti (`spaghetti/spaghetti.js`):** 10 lines, same colour (`#5CCDBF`, "Item #1") and opacity (0.7), exceeders not highlighted.
-- **Box plot (`boxplot/boxplot.js`, designed by IV-7, currently an empty template):** spec from the slides: one box per time step, median, box p25–p75, whiskers min–max, no outlier points. Each chart file defines `CHARTS.<condition> = { description, spec: episode => <full Vega-Lite spec> }` and starts its spec from `...episodeData(episode)`; `experiment.html` and `preview.html` already load both files.
+- **Box plot (`boxplot/boxplot.js`, designed by IV-7):** spec from the slides: one box per time step, median, box p25–p75, whiskers min–max, no outlier points. Box values are computed in Vega-Lite from `episodes_members.csv` (aggregate min/q1/median/q3/max per time step). Same axes, colours, limit line and transfer line as the spaghetti chart; box `#397D7B` (Band #2) with `#5CCDBF` outline and whiskers, median `#B9F1EB`. Each chart file defines `CHARTS.<condition> = { description, spec: episode => <full Vega-Lite spec> }` and starts its spec from `...episodeData(episode)`; `experiment.html` and `preview.html` already load both files.
 - **Trial layout (shared):** chart fills the left of the screen (full height), questions in a 340 px column on the right; no scrolling on a 1366×768 laptop. Charts should use `width/height: "container"` to fill that space.
 - **Spaghetti axes (our design), fixed for every trial and screen size** (fixed tick values, 1 m/s steps, font 13–14 px): x = 48 h … transfer (labelled "48 h … 6 h, transfer", title "time until transfer", 1.5 h padding each side so boxes aren't cut off), y = 0–16 m/s (max wind in the data is 15.09).
 - **x-axis aligned to the window, not to `step`:** the window is always the last step of an episode.
@@ -91,7 +91,9 @@ All pipeline commands were run with the **default settings** (as the class agree
 - **Task text:** helicopter narrative from the slides.
 - **Questions:** GO/CANCEL (required), confidence slider 50–100 % in steps of 5 (starts at 75), probability question on trials 4, 8, 12, 16, 20. Next is disabled until the required answers are given.
 - **Order:** balanced Latin square of the 20 episodes; participant N gets row N.
-- **Timing:** `decision_s` = chart drawn → GO/CANCEL click; `trial_s` = chart drawn → Next.
+- **Timing:** `decision_s` = chart drawn → GO/CANCEL click; `trial_s` = chart drawn → Next. Timestamps per trial: `shown_at` (chart drawn), `decided_at` (GO/CANCEL), `timestamp` (Next).
+- **Screens before the task:** welcome/teaser → informed consent (18+ and agree checkboxes; "I do not agree" ends the session, nothing saved) → demographics (age, and 1–5 familiarity with data visualisation, technology, statistics) → task instructions.
+- **Participant columns** repeated on every trial row: `age`, `dataviz_exp`, `tech_exp`, `stats_knowledge`, `consent_at`.
 
 ## Git
 - `results/test/` is not committed; `results/pilot/` and `results/real/` are (backup).

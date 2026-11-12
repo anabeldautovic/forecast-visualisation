@@ -21,7 +21,12 @@
     input { background: #1B3537; color: #A8ACB0; border: 1px solid #494F5B;
             padding: 8px; font-size: 16px; width: 80px; }
     button:disabled { opacity: 0.4; cursor: default; }
-    .choice.selected { background: #B9F1EB; color: #000000; border-color: #B9F1EB; }
+    .choice.selected, .scale.selected { background: #B9F1EB; color: #000000; border-color: #B9F1EB; }
+    .scale { padding: 8px 16px; }
+    .scale-labels { display: flex; justify-content: space-between; width: 300px; font-size: 13px; color: #494F5B; }
+    .consent-box { max-width: 700px; line-height: 1.5; border: 1px solid #494F5B; padding: 4px 20px; }
+    label.check { display: flex; gap: 10px; align-items: flex-start; max-width: 700px; margin: 12px 0; cursor: pointer; }
+    label.check input { width: auto; margin-top: 4px; }
     .question { margin: 16px 0; }
     .task { max-width: 700px; line-height: 1.5; }
     /* slider drawn in palette colours instead of the browser's white default */
@@ -40,7 +45,72 @@
 
   <div id="modeBadge" class="hidden"></div>
 
-  <div id="start">
+  <!-- 1. Welcome: short teaser about the study -->
+  <div id="welcome">
+    <h2>How certain is certain?</h2>
+    <div class="task">
+      <p>Weather forecasts are never completely sure. In this study we look at how people make
+         decisions when a forecast is uncertain, and whether the way the forecast is drawn changes
+         those decisions.</p>
+      <p>You will see 20 short wind forecasts and decide each time whether a helicopter can fly.
+         No knowledge of weather or statistics is needed. It takes about 15 minutes.</p>
+    </div>
+    <button id="welcomeBtn">Continue</button>
+  </div>
+
+  <!-- 2. Informed consent -->
+  <div id="consent" class="hidden">
+    <h2>Informed consent</h2>
+    <div class="consent-box">
+      <p><b>What the study is about.</b> This is a student study for the course Advanced Topics in
+         Interaction and Multimedia (TAIM) at FEUP, University of Porto. We compare different ways
+         of showing an uncertain wind forecast.</p>
+      <p><b>What you will do.</b> Answer a few questions about yourself, then look at 20 forecasts.
+         For each one you decide GO or CANCEL and say how confident you are. This takes about 15 minutes.</p>
+      <p><b>Your data.</b> We record your answers, how long you take, your age and your background
+         knowledge. We do not record your name or any other information that identifies you.
+         The data is only used for this course project and is stored by the student team.</p>
+      <p><b>Your rights.</b> Taking part is voluntary. You can stop at any moment without giving a
+         reason, and then nothing is saved. There are no risks or costs for you.</p>
+      <p><b>Questions?</b> Ask the researcher in the room.</p>
+    </div>
+    <label class="check"><input type="checkbox" id="consentAge"> I am 18 years or older.</label>
+    <label class="check"><input type="checkbox" id="consentAgree"> I have read the information above
+      and agree to take part in this study.</label>
+    <button id="consentBtn" disabled>I agree, continue</button>
+    <button id="declineBtn">I do not agree</button>
+  </div>
+
+  <!-- Shown if the participant does not agree: nothing is saved -->
+  <div id="declined" class="hidden">
+    <h2>Thank you</h2>
+    <p>You chose not to take part. No data has been recorded.</p>
+  </div>
+
+  <!-- 3. Demographics -->
+  <div id="demographics" class="hidden">
+    <h2>About you</h2>
+    <div class="question">
+      <p>Your age</p>
+      <input id="age" type="number" min="18" max="99">
+    </div>
+    <div class="question">
+      <p>How familiar are you with data visualisation (charts, graphs)?</p>
+      <div class="scale-row" data-q="dataviz_exp"></div>
+    </div>
+    <div class="question">
+      <p>How experienced are you with technology and computers?</p>
+      <div class="scale-row" data-q="tech_exp"></div>
+    </div>
+    <div class="question">
+      <p>How much do you know about statistics?</p>
+      <div class="scale-row" data-q="stats_knowledge"></div>
+    </div>
+    <button id="demoBtn" disabled>Continue</button>
+  </div>
+
+  <!-- 4. Task instructions -->
+  <div id="start" class="hidden">
     <h2>Offshore crew transfer</h2>
     <div class="task">
       <p>You are scheduling maintenance on an offshore wind turbine. The crew is flown out by a
@@ -130,13 +200,71 @@
 
     let pid = null, order = [], current = 0, choice = null;
     let shownAt = null, decidedAt = null;
+    // wall-clock times (ISO) of the same two moments, for the timestamps in the CSV
+    let shownAtISO = null, decidedAtISO = null;
     const results = [];
 
+    // Answers from the consent and demographics screens, added to every trial row
+    const participantInfo = {
+      age: null, dataviz_exp: null, tech_exp: null, stats_knowledge: null, consent_at: null
+    };
+
     function show(id) {
-      for (const s of ["start", "trial", "end"]) {
+      for (const s of ["welcome", "consent", "declined", "demographics", "start", "trial", "end"]) {
         document.getElementById(s).classList.toggle("hidden", s !== id);
       }
     }
+
+    // ----- welcome and consent -----
+    document.getElementById("welcomeBtn").onclick = () => show("consent");
+
+    function updateConsent() {
+      const ok = document.getElementById("consentAge").checked &&
+                 document.getElementById("consentAgree").checked;
+      document.getElementById("consentBtn").disabled = !ok;
+    }
+    document.getElementById("consentAge").onchange = updateConsent;
+    document.getElementById("consentAgree").onchange = updateConsent;
+
+    document.getElementById("consentBtn").onclick = () => {
+      participantInfo.consent_at = new Date().toISOString();
+      show("demographics");
+    };
+    document.getElementById("declineBtn").onclick = () => show("declined");
+
+    // ----- demographics: age + three 1-5 scales -----
+    document.querySelectorAll(".scale-row").forEach(row => {
+      const wrap = document.createElement("div");
+      for (let v = 1; v <= 5; v++) {
+        const b = document.createElement("button");
+        b.className = "scale";
+        b.textContent = v;
+        b.onclick = () => {
+          participantInfo[row.dataset.q] = v;
+          wrap.querySelectorAll(".scale").forEach(o => o.classList.toggle("selected", o === b));
+          updateDemo();
+        };
+        wrap.appendChild(b);
+      }
+      row.appendChild(wrap);
+      const labels = document.createElement("div");
+      labels.className = "scale-labels";
+      labels.innerHTML = "<span>1 = none</span><span>5 = expert</span>";
+      row.appendChild(labels);
+    });
+
+    function updateDemo() {
+      const age = Number(document.getElementById("age").value);
+      const ageOk = Number.isInteger(age) && age >= 18 && age <= 99;
+      const scalesOk = participantInfo.dataviz_exp && participantInfo.tech_exp && participantInfo.stats_knowledge;
+      document.getElementById("demoBtn").disabled = !(ageOk && scalesOk);
+    }
+    document.getElementById("age").oninput = updateDemo;
+
+    document.getElementById("demoBtn").onclick = () => {
+      participantInfo.age = Number(document.getElementById("age").value);
+      show("start");
+    };
 
     function askProb() {
       return PROB_TRIALS.includes(current + 1);
@@ -151,6 +279,8 @@
       choice = null;
       shownAt = null;
       decidedAt = null;
+      shownAtISO = null;
+      decidedAtISO = null;
       document.querySelectorAll(".choice").forEach(b => b.classList.remove("selected"));
       document.getElementById("conf").value = 75;
       document.getElementById("confValue").textContent = 75;
@@ -160,7 +290,7 @@
       document.getElementById("counter").textContent = `Trial ${current + 1} of ${order.length}`;
       // The clock starts when the chart has actually been drawn
       vegaEmbed("#chart", makeSpec(order[current]), { actions: false })
-        .then(() => { shownAt = performance.now(); });
+        .then(() => { shownAt = performance.now(); shownAtISO = new Date().toISOString(); });
     }
 
     function toCSV(rows) {
@@ -203,6 +333,7 @@
         if (shownAt === null) return;
         choice = b.dataset.choice;
         decidedAt = performance.now();
+        decidedAtISO = new Date().toISOString();
         document.querySelectorAll(".choice").forEach(o => o.classList.toggle("selected", o === b));
         updateNext();
       };
@@ -235,6 +366,7 @@
         participant: pid,
         mode: MODE,
         condition: CONDITION,
+        ...participantInfo,
         trial: current + 1,
         episode: order[current],
         choice: choice,
@@ -242,7 +374,9 @@
         probability: askProb() ? Number(prob) : null,
         decision_s: ((decidedAt - shownAt) / 1000).toFixed(2),
         trial_s: ((now - shownAt) / 1000).toFixed(2),
-        timestamp: new Date().toISOString()
+        shown_at: shownAtISO,        // chart appeared
+        decided_at: decidedAtISO,    // GO/CANCEL clicked
+        timestamp: new Date().toISOString()   // Next clicked
       });
       backup();
       current++;
