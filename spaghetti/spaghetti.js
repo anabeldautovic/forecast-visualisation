@@ -5,12 +5,8 @@ const SPAGHETTI_X = {
   axis: { values: [-48, -42, -36, -30, -24, -18, -12, -6, 0],
           labelExpr: "datum.value === 0 ? 'transfer' : abs(datum.value) + ' h'" }
 };
-const SPAGHETTI_Y = {
-  field: "wind_speed_100m", type: "quantitative", title: "wind at 100 m (m/s)",
-  scale: { domain: [0, 16], nice: false },
-  // fixed ticks, so every screen size shows the same axis
-  axis: { values: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], format: "d" }
-};
+// Y axis: the class-wide rule from common.js (fitted to each episode)
+const spaghettiY = episode => ({ ...yAxisFor(episode), field: "wind_speed_100m" });
 
 CHARTS.spaghetti = {
   description: "Each line is one of 10 equally likely possibilities for the wind over the 48 hours before the transfer.",
@@ -27,7 +23,7 @@ CHARTS.spaghetti = {
         mark: { type: "line", strokeWidth: 1.5, opacity: 0.7, color: COLORS.data },
         encoding: {
           x: SPAGHETTI_X,
-          y: SPAGHETTI_Y,
+          y: spaghettiY(episode),
           detail: { field: "member", type: "nominal" }
         }
       },

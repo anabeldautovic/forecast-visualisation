@@ -11,7 +11,7 @@
   <script src="../boxplot/boxplot.js"></script>
   <style>
     body { background: #000000; color: #A8ACB0; font-family: sans-serif; margin: 24px; }
-    #chart { width: calc(100vw - 48px - 372px); height: calc(100vh - 48px - 40px); }
+    #chart { width: 88vw; height: 62vh; margin: 0 auto; }
   </style>
 </head>
 <body>
@@ -23,7 +23,8 @@
     const condition = params.get("condition") || "spaghetti";
     const episode = params.get("episode") || "E07";
     document.getElementById("info").textContent = `${condition} · ${episode}`;
-    vegaEmbed("#chart", CHARTS[condition].spec(episode), { actions: false });
+    // the y axis needs the episode ranges first (common.js)
+    RANGES_READY.then(() => vegaEmbed("#chart", CHARTS[condition].spec(episode), { actions: false }));
   </script>
 </body>
 </html>

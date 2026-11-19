@@ -11,11 +11,26 @@
   <script src="../boxplot/boxplot.js"></script>
   <style>
     /* colours from the class palette (same values as COLORS in common.js) */
-    body { background: #000000; color: #A8ACB0; font-family: sans-serif; margin: 24px; }
-    /* trial screen: chart fills the left, questions in a column on the right */
-    #trial:not(.hidden) { display: flex; gap: 32px; align-items: flex-start; }
-    #chart { flex: 1; min-width: 0; height: calc(100vh - 48px); }
-    #panel { width: 340px; flex-shrink: 0; }
+    body { background: #000000; color: #A8ACB0; font-family: sans-serif; margin: 0; }
+    /* every screen keeps the same margin, in screen units so it scales with any device */
+    body > div:not(#modeBadge) { padding: 4vh 6vw; box-sizing: border-box; }
+    /* trial screen: plot centered with a margin, questions in one row below it */
+    #trial:not(.hidden) { display: flex; flex-direction: column; align-items: center;
+                          gap: 2vh; height: 100vh; }
+    #chart { width: 88vw; height: 62vh; }
+    #panel { width: 88vw; display: flex; flex-wrap: wrap; gap: 1vh 4vw;
+             justify-content: center; align-items: flex-start; }
+    #panel .question { margin: 0; }
+    #panel #counter { width: 100%; text-align: center; margin: 0; }
+    #nextBtn { align-self: center; }
+    /* results screen */
+    #end:not(.hidden) { display: flex; flex-direction: column; align-items: center; }
+    .recap { border-collapse: collapse; font-size: 20px; margin: 3vh 0; }
+    .recap th { font-size: 13px; font-weight: normal; color: #C58B50; text-align: right; padding: 0 0 0 4vw; }
+    .recap td { padding: 1.5vh 0 1.5vh 4vw; text-align: right; font-variant-numeric: tabular-nums; }
+    .recap td:first-child { padding-left: 0; text-align: left; color: #B9F1EB; }
+    .recap .main { color: #F4A654; font-size: 26px; }
+    .recap .note { font-size: 13px; color: #494F5B; text-align: left; padding-top: 0; }
     button { background: #1B3537; color: #A8ACB0; border: 1px solid #494F5B;
              padding: 10px 24px; font-size: 16px; cursor: pointer; }
     input { background: #1B3537; color: #A8ACB0; border: 1px solid #494F5B;
@@ -145,10 +160,23 @@
     </div>
   </div>
 
+  <!-- 6. Results recap -->
   <div id="end" class="hidden">
-    <h2>Thank you!</h2>
+    <h2>Thank you! Here are your results</h2>
+    <table class="recap">
+      <tr><td></td><th></th><th>Normative</th><th>Hindsight</th></tr>
+      <tr><td>Accuracy</td><td class="main" id="rAcc"></td><td></td><td></td></tr>
+      <tr><td>Cost</td><td class="main" id="rCost"></td><td id="rNorm"></td><td id="rHind"></td></tr>
+      <tr><td></td><td colspan="3" class="note">Normative = the cost if you had followed the best rule
+        for the forecast. Hindsight = the cost if you had known what the wind did.</td></tr>
+      <tr><td>Average decision time</td><td class="main" id="rDec"></td><td></td><td></td></tr>
+      <tr><td>Total time</td><td class="main" id="rTotal"></td><td></td><td></td></tr>
+    </table>
+    <div>
+      <button id="downloadBtn">Download my data (CSV)</button>
+      <button id="retakeBtn">Retake</button>
+    </div>
     <p id="saveStatus">Saving…</p>
-    <button id="downloadBtn">Download a copy</button>
   </div>
 
   <script>
@@ -203,6 +231,18 @@
     // wall-clock times (ISO) of the same two moments, for the timestamps in the CSV
     let shownAtISO = null, decidedAtISO = null;
     const results = [];
+    let experimentStart = null;   // Start clicked (task begins)
+
+    // What really happened in each episode, for the results screen
+    const OUTCOMES = {};   // episode -> { exceeded: 0/1, normative: "GO"/"CANCEL" }
+    const OUTCOMES_READY = fetch("../data/episodes.csv").then(r => r.text()).then(text => {
+      const lines = text.trim().split("\n"), cols = lines[0].split(",");
+      const iEp = cols.indexOf("episode"), iEx = cols.indexOf("exceeded"), iNorm = cols.indexOf("normative");
+      for (const line of lines.slice(1)) {
+        const f = line.split(",");
+        OUTCOMES[f[iEp]] = { exceeded: Number(f[iEx]), normative: f[iNorm] };
+      }
+    });
 
     // Answers from the consent and demographics screens, added to every trial row
     const participantInfo = {
@@ -347,12 +387,14 @@
 
     // The server hands out the next free participant number for this mode
     document.getElementById("startBtn").onclick = () => {
-      fetch(`/next?mode=${MODE}&condition=${CONDITION}`)
+      Promise.all([RANGES_READY, OUTCOMES_READY])
+        .then(() => fetch(`/next?mode=${MODE}&condition=${CONDITION}`))
         .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
         .then(n => {
           pid = Number(n);
           order = latinOrder(pid).slice(0, N_TRIALS);
           current = 0;
+          experimentStart = performance.now();
           show("trial");
           showTrial();
         })
@@ -381,10 +423,53 @@
       backup();
       current++;
       if (current < order.length) showTrial();
-      else { show("end"); save(); }
+      else finish();
     };
 
+    // ----- results recap -----
+    const COST_CANCEL = 5000, COST_ABORT = 40000;
+    function costOf(choice, exceeded) {
+      if (choice === "CANCEL") return COST_CANCEL;
+      return exceeded ? COST_ABORT : 0;
+    }
+    function euro(v) { return "€" + v.toLocaleString("en-US"); }
+    function duration(s) {
+      const m = Math.floor(s / 60), sec = Math.round(s % 60);
+      return m > 0 ? `${m} min ${sec} s` : `${sec} s`;
+    }
+
+    function finish() {
+      const totalS = (performance.now() - experimentStart) / 1000;
+      // total time of the whole task, added to every row of the CSV
+      results.forEach(r => { r.total_s = totalS.toFixed(1); });
+
+      let correct = 0, cost = 0, normCost = 0, hindCost = 0, decSum = 0;
+      for (const r of results) {
+        const o = OUTCOMES[r.episode];
+        const right = r.choice === "GO" ? o.exceeded === 0 : o.exceeded === 1;
+        if (right) correct++;
+        cost += costOf(r.choice, o.exceeded);
+        normCost += costOf(o.normative, o.exceeded);          // following the cost rule
+        hindCost += o.exceeded ? COST_CANCEL : 0;             // knowing the outcome
+        decSum += Number(r.decision_s);
+      }
+      const n = results.length;
+      document.getElementById("rAcc").textContent = `${Math.round(100 * correct / n)} %`;
+      document.getElementById("rCost").textContent = euro(cost);
+      document.getElementById("rNorm").textContent = euro(normCost);
+      document.getElementById("rHind").textContent = euro(hindCost);
+      document.getElementById("rDec").textContent = `${(decSum / n).toFixed(1)} s`;
+      document.getElementById("rTotal").textContent = duration(totalS);
+
+      show("end");
+      save();
+    }
+
     document.getElementById("downloadBtn").onclick = download;
+    // Retake: back to the welcome screen as a new participant (gets a new number)
+    document.getElementById("retakeBtn").onclick = () => location.reload();
+    // In real runs every participant does the task once
+    if (MODE === "real") document.getElementById("retakeBtn").classList.add("hidden");
   </script>
 </body>
 </html>

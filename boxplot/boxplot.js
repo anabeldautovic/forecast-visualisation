@@ -8,12 +8,8 @@ const BOXPLOT_X = {
   axis: { values: [-48, -42, -36, -30, -24, -18, -12, -6, 0],
           labelExpr: "datum.value === 0 ? 'transfer' : abs(datum.value) + ' h'" }
 };
-const BOXPLOT_Y = {
-  type: "quantitative", title: "wind at 100 m (m/s)",
-  scale: { domain: [0, 16], nice: false },
-  // fixed ticks, so every screen size shows the same axis
-  axis: { values: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], format: "d" }
-};
+// Y axis: the class-wide rule from common.js (fitted to each episode)
+const boxplotY = (episode, field) => ({ ...yAxisFor(episode), field });
 
 // The 10 members at each time step, reduced to the five box-plot numbers
 const BOX_STATS = {
@@ -48,7 +44,7 @@ CHARTS.boxplot = {
         mark: { type: "rule", color: COLORS.data, strokeWidth: 1.5 },
         encoding: {
           x: BOXPLOT_X,
-          y: { ...BOXPLOT_Y, field: "min" },
+          y: boxplotY(episode, "min"),
           y2: { field: "max" }
         }
       },
@@ -58,7 +54,7 @@ CHARTS.boxplot = {
         mark: { type: "bar", size: BOX_WIDTH, color: COLORS.band, stroke: COLORS.data, strokeWidth: 1 },
         encoding: {
           x: BOXPLOT_X,
-          y: { ...BOXPLOT_Y, field: "q1" },
+          y: boxplotY(episode, "q1"),
           y2: { field: "q3" }
         }
       },
@@ -68,7 +64,7 @@ CHARTS.boxplot = {
         mark: { type: "tick", orient: "horizontal", size: BOX_WIDTH, thickness: 2, color: COLORS.highlight },
         encoding: {
           x: BOXPLOT_X,
-          y: { ...BOXPLOT_Y, field: "median" }
+          y: boxplotY(episode, "median")
         }
       },
       {
