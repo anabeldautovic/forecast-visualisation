@@ -5,6 +5,10 @@ const CHARTS = {};
 
 const LIMIT = 5;  // m/s at 100 m, the limit from the task
 
+// Where results go when the app is hosted online (not on localhost): the /exec URL of the
+// Google Apps Script web app in online/Code.gs. On localhost, shared/server.py is used.
+const ONLINE_BACKEND = "https://script.google.com/macros/s/AKfycbxwr7Dr4eumQVZElJxKpZtIRWatixuNgmpaR3T5W7g-zogSrFfkSZ_UYIIbnT_jyT4w/exec";
+
 // The class-wide colour-blind-safe palette (required to be the same for everyone).
 // The comments give each colour's name in the palette.
 const COLORS = {

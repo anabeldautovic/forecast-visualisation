@@ -10,6 +10,7 @@ TASK.md        the challenge (from the course slides)
 GUIDE.md       this file
 taim_era5.py   teacher's data pipeline
 data/          era5/*.nc, era5_archive.csv, episodes.csv/.xlsx, episodes_members.csv/.json
+online/        Code.gs — Google Apps Script that saves results when the app is hosted online
 shared/        the experiment app used by both conditions:
                experiment.html, preview.html, server.py, common.js (episode data + class palette), lib/ (Vega)
 spaghetti/     IV-8 (Felicia, Anabel): spaghetti.js — the spaghetti chart
@@ -45,6 +46,35 @@ then open `experiment.html` with a **condition** and a **mode** (the server prin
 - Test/pilot show a small orange label in the corner; real shows nothing.
 - One participant at a time per server (numbers come from the saved files; an abandoned session doesn't use up a number).
 - If the server is not running, the page downloads the CSV to the browser's Downloads folder instead.
+
+## Running online (a link you can send to participants)
+The same app works hosted on any static site; only saving changes. On `localhost` results go to
+`results/<mode>/` through `server.py`; anywhere else they go to a Google Apps Script
+([online/Code.gs](online/Code.gs)) that saves one CSV per participant in Google Drive, folder
+`TAIM results/<mode>/`, with the same file names (`P01_boxplot.csv`, ...).
+
+**1. Backend (once, ~5 min, one Google account for the whole pair):**
+1. https://script.google.com → *New project*, paste `online/Code.gs` over the default code, save.
+2. *Deploy → New deployment* → type *Web app*, *Execute as: Me*, *Who has access: Anyone* → *Deploy*,
+   allow the Drive permission (choose *Advanced → Go to project* if Google warns it is unverified).
+3. Copy the URL ending in `/exec` into `ONLINE_BACKEND` in `shared/common.js` and commit.
+4. Check it: opening `<exec URL>?action=next&mode=test&condition=boxplot` in a browser shows a number.
+
+If you edit `Code.gs` later: *Deploy → Manage deployments → edit → Version: New version* (keeps the same URL).
+
+**2. Hosting:** any static host serving the project folder, e.g. GitHub Pages (needs a public repo:
+*Settings → Pages → Deploy from branch `main`, folder `/`*), or Netlify / Cloudflare Pages (work with a
+private repo; publish directory = project folder, no build command). Then the links are
+`<site>/shared/experiment.html?condition=boxplot&mode=real` (and `condition=spaghetti`).
+
+**3. Results:** download the Drive folder `TAIM results/real/` into `results/real/` and run the analysis
+as usual.
+
+- Online, participant numbers are **reserved when Start is clicked**, so several people can take part at the
+  same time without getting the same number or episode order. An abandoned session uses up its number.
+  To start again from P01 (e.g. after the pilot), run `resetNumbers` in the Apps Script editor.
+- If saving fails three times, the participant sees a message and the CSV downloads, so they can send it to you.
+- Try the full flow once with `&mode=test` on the real URL (desktop + phone) before sending links.
 
 ## Analysis
 ```

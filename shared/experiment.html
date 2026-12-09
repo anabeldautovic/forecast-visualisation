@@ -351,15 +351,31 @@
       a.click();
     }
 
-    // Send the results to server.py, which writes them into results/<mode>/
-    function save() {
+    // Locally (python shared/server.py) results go into results/<mode>/;
+    // when hosted online they go to the Google Apps Script in online/Code.gs (Google Drive).
+    const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname) || location.protocol === "file:";
+    function backend(action, query) {
+      return LOCAL ? `/${action}?${query}` : `${ONLINE_BACKEND}?action=${action}&${query}`;
+    }
+    function readReply(r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.text().then(t => { if (t.startsWith("error")) throw new Error(t); return t; });
+    }
+
+    // Send the results to the server; tries 3 times before falling back to a download
+    function save(attempt = 1) {
       const status = document.getElementById("saveStatus");
-      fetch(`/save?mode=${MODE}&name=${fileName()}`, { method: "POST", body: toCSV(results) })
-        .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
-        .then(name => { status.textContent = `Saved as results/${name}`; })
+      status.textContent = "Saving your answers...";
+      fetch(backend("save", `mode=${MODE}&name=${fileName()}`), { method: "POST", body: toCSV(results) })
+        .then(readReply)
+        .then(name => { status.textContent = LOCAL ? `Saved as results/${name}` : "Your answers have been saved. Thank you!"; })
         .catch(() => {
-          status.textContent = "Could not save to the results folder, downloading instead.";
-          download();
+          if (attempt < 3) {
+            setTimeout(() => save(attempt + 1), 2000 * attempt);
+          } else {
+            status.textContent = "Could not save your answers automatically. Please download them with the button below and send the file to the researchers.";
+            download();
+          }
         });
     }
 
@@ -388,8 +404,8 @@
     // The server hands out the next free participant number for this mode
     document.getElementById("startBtn").onclick = () => {
       Promise.all([RANGES_READY, OUTCOMES_READY])
-        .then(() => fetch(`/next?mode=${MODE}&condition=${CONDITION}`))
-        .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(() => fetch(backend("next", `mode=${MODE}&condition=${CONDITION}`)))
+        .then(readReply)
         .then(n => {
           pid = Number(n);
           order = latinOrder(pid).slice(0, N_TRIALS);
@@ -398,7 +414,8 @@
           show("trial");
           showTrial();
         })
-        .catch(() => alert("Server not reachable. Start it with: python shared/server.py"));
+        .catch(() => alert(LOCAL ? "Server not reachable. Start it with: python shared/server.py"
+                                 : "Could not connect. Please check your internet connection and click Start again."));
     };
 
     document.getElementById("nextBtn").onclick = () => {
