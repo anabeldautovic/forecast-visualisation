@@ -53,6 +53,24 @@ The same app works hosted on any static site; only saving changes. On `localhost
 ([online/Code.gs](online/Code.gs)) that saves one CSV per participant in Google Drive, folder
 `TAIM results/<mode>/`, with the same file names (`P01_boxplot.csv`, ...).
 
+### Live links (GitHub Pages)
+Site: https://anabeldautovic.github.io/forecast-visualisation/
+
+| mode | box plot (IV-7) | spaghetti (IV-8) | saved in Drive |
+|---|---|---|---|
+| test | https://anabeldautovic.github.io/forecast-visualisation/shared/experiment.html?condition=boxplot | https://anabeldautovic.github.io/forecast-visualisation/shared/experiment.html?condition=spaghetti | `TAIM results/test/` |
+| pilot | https://anabeldautovic.github.io/forecast-visualisation/shared/experiment.html?condition=boxplot&mode=pilot | https://anabeldautovic.github.io/forecast-visualisation/shared/experiment.html?condition=spaghetti&mode=pilot | `TAIM results/pilot/` |
+| **real** (send these to participants) | https://anabeldautovic.github.io/forecast-visualisation/shared/experiment.html?condition=boxplot&mode=real | https://anabeldautovic.github.io/forecast-visualisation/shared/experiment.html?condition=spaghetti&mode=real | `TAIM results/real/` |
+
+Preview any episode (no saving): https://anabeldautovic.github.io/forecast-visualisation/shared/preview.html?condition=boxplot&episode=E07
+(change `condition=` and `episode=E01` … `E20`).
+
+Backend (Apps Script web app, set in `ONLINE_BACKEND` in `shared/common.js`):
+https://script.google.com/macros/s/AKfycbxwr7Dr4eumQVZElJxKpZtIRWatixuNgmpaR3T5W7g-zogSrFfkSZ_UYIIbnT_jyT4w/exec
+
+Before the real sessions: run `resetNumbers` in the Apps Script editor so real participants start at P01.
+After pushing a change, GitHub Pages needs a minute or two to update.
+
 **1. Backend (once, ~5 min, one Google account for the whole pair):**
 1. https://script.google.com → *New project*, paste `online/Code.gs` over the default code, save.
 2. *Deploy → New deployment* → type *Web app*, *Execute as: Me*, *Who has access: Anyone* → *Deploy*,
