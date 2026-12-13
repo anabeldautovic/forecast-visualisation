@@ -21,7 +21,10 @@ mode = sys.argv[1] if len(sys.argv) > 1 else "real"
 if mode not in ("test", "pilot", "real"):
     sys.exit("Usage: python analysis/analyze.py [real|pilot|test]")
 folder = os.path.join(PROJECT, "results", mode)
-files = sorted(glob.glob(os.path.join(folder, "P*.csv")))
+all_files = sorted(glob.glob(os.path.join(folder, "P*.csv")))
+# P01_mixed.csv = trials, P01_mixed_nasa_tlx.csv = NASA-TLX (one row per condition)
+tlx_files = [f for f in all_files if "_nasa_tlx" in os.path.basename(f)]
+files = [f for f in all_files if f not in tlx_files]
 if not files:
     sys.exit(f"No result files found in results/{mode}/")
 
@@ -76,3 +79,13 @@ cal["pct_correct"] *= 100
 print(cal.round(1).to_string())
 
 print(f"\nwrote analysis/analysis_{mode}_trials.csv and analysis/analysis_{mode}_participants.csv")
+
+# NASA-TLX (Raw TLX, 1-21 per scale; for performance 1 = perfect, 21 = failure)
+if tlx_files:
+    tlx = pd.concat([pd.read_csv(f).assign(file=os.path.basename(f)) for f in tlx_files])
+    scales = ["mental_demand", "physical_demand", "temporal_demand", "performance", "effort", "frustration"]
+    tlx["raw_tlx"] = tlx[scales].mean(axis=1)
+    tlx.to_csv(os.path.join(HERE, f"analysis_{mode}_tlx.csv"), index=False)
+    print(f"\nNASA-TLX ({len(tlx_files)} file(s); mean per condition, 1 = low workload, 21 = high)")
+    print(tlx.groupby("condition")[scales + ["raw_tlx"]].mean().round(2).to_string())
+    print(f"wrote analysis/analysis_{mode}_tlx.csv")

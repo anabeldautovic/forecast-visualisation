@@ -32,10 +32,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT, **kwargs)
 
+    def end_headers(self):
+        # never let the browser use an old cached copy of a .js/.html/.csv file after an edit
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
     def reply(self, text):
         self.send_response(200)
         self.send_header("Content-Type", "text/plain")
-        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(str(text).encode())
 

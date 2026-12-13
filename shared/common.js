@@ -34,7 +34,8 @@ const Y_RANGES = {};  // episode -> { lo, hi }, filled by RANGES_READY
 const RANGES_READY = fetch("../data/episodes_members.csv")
   .then(r => r.text())
   .then(text => {
-    const lines = text.trim().split("\n");
+    // \r?\n: on Windows git may check the CSV out with \r\n line endings
+    const lines = text.trim().split(/\r?\n/);
     const cols = lines[0].split(",");
     const iEp = cols.indexOf("episode"), iWind = cols.indexOf("wind_speed_100m");
     const minMax = {};

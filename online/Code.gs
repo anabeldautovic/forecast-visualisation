@@ -8,8 +8,9 @@
  *   into ONLINE_BACKEND in shared/common.js.
  *
  *
- *   GET  ?action=next&mode=real&condition=boxplot   -> next participant number (e.g. "3")
- *   POST ?action=save&mode=real&name=P03_boxplot.csv  (body = CSV) -> "real/P03_boxplot.csv"
+ *   GET  ?action=next&mode=real&condition=mixed   -> next participant number (e.g. "3")
+ *   POST ?action=save&mode=real&name=P03_mixed.csv  (body = CSV) -> "real/P03_mixed.csv"
+ *   POST ?action=save&mode=real&name=P03_mixed_nasa_tlx.csv  (NASA-TLX answers)
  */
 const ROOT_FOLDER = "TAIM results";
 const MODES = ["test", "pilot", "real"];

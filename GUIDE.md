@@ -15,7 +15,7 @@ shared/        the experiment app used by both conditions:
                experiment.html, preview.html, server.py, common.js (episode data + class palette), lib/ (Vega)
 spaghetti/     IV-8 (Felicia, Anabel): spaghetti.js — the spaghetti chart
 boxplot/       IV-7 (Patricija, Hanga): boxplot.js — the box-plot chart
-results/       test/, pilot/, real/ — one CSV per participant (P01_mixed.csv, ...)
+results/       test/, pilot/, real/ — per participant: P01_mixed.csv (trials) + P01_mixed_nasa_tlx.csv (NASA-TLX)
 analysis/      analyze.py (+ generated analysis_<mode>_*.csv)
 ```
 
@@ -112,7 +112,7 @@ Scores every trial against `data/episodes.csv` and prints, per participant and p
 | `prob_error_pp` | question 3 estimate vs real p, in percentage points |
 | `mean/median_decision_s` | seconds from chart shown to GO/CANCEL click |
 
-Plus a calibration table (stated confidence bins vs % actually correct). Results CSVs deliberately contain no outcome or score — scoring only happens here.
+Plus a calibration table (stated confidence bins vs % actually correct) and the NASA-TLX means per condition. Results CSVs deliberately contain no outcome or score — scoring only happens here.
 
 ## How the data was made
 All pipeline commands were run with the **default settings** (as the class agreed), on March–May 2026:
@@ -139,6 +139,7 @@ All pipeline commands were run with the **default settings** (as the class agree
 - **Task text:** helicopter narrative from the slides.
 - **Questions:** GO/CANCEL (required), confidence slider 50–100 % in steps of 5 (starts at 75), probability question on trials 2, 4, 6, 8, 10, 12, 14, 16, 18, 20. Next is disabled until the required answers are given.
 - **Order:** balanced Latin square of the 20 episodes; the first 10 are shown as box plots and the second 10 as spaghetti plots.
+- **NASA-TLX (Raw TLX):** after each 10-trial series (once after the box plots, once after the spaghetti plots) the participant rates mental, physical and temporal demand, performance, effort and frustration on 1–21 sliders. Each value shows "–" until that slider is rated, and Continue stays disabled until all six are rated (a click on the slider counts, so the middle value 11 can be chosen on purpose). Saved as `P01_mixed_nasa_tlx.csv`: one row per condition with the six scales, `raw_tlx` (their mean), `completed_in_s`, `timestamp` and the participant columns. `analyze.py` writes them to `analysis/analysis_<mode>_tlx.csv` and prints the mean per condition.
 - **Timing:** `decision_s` = chart drawn → GO/CANCEL click; `trial_s` = chart drawn → Next. Timestamps per trial: `shown_at` (chart drawn), `decided_at` (GO/CANCEL), `timestamp` (Next). `total_s` = Start → last Next, the same on every row.
 - **Results screen (end):** accuracy (against what really happened), the participant's total cost next to the normative cost (following the cost rule on the same episodes) and the hindsight cost (cancel only when the wind really exceeded), average decision time, total time; buttons Download my data (CSV) and Retake (hidden in real mode).
 - **All participants in one CSV:** `python analysis/analyze.py <mode>` combines every file in `results/<mode>/` into `analysis/analysis_<mode>_trials.csv`.

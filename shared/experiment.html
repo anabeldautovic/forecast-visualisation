@@ -46,6 +46,7 @@
     .tlx-labels { display: flex; justify-content: space-between; width: min(520px, 70vw);
                   font-size: 13px; color: #494F5B; }
     .tlx-value { color: #B9F1EB; font-variant-numeric: tabular-nums; }
+    .tlx-hint { font-size: 13px; color: #C58B50; }
     .consent-box { max-width: 700px; line-height: 1.5; border: 1px solid #494F5B; padding: 4px 20px; }
     label.check { display: flex; gap: 10px; align-items: flex-start; max-width: 700px; margin: 12px 0; cursor: pointer; }
     label.check input { width: auto; margin-top: 4px; }
@@ -203,7 +204,8 @@
       <input type="range" min="1" max="21" step="1" value="11" data-tlx="frustration">
       <div class="tlx-labels"><span>1 = Very low</span><span>21 = Very high</span></div>
     </div>
-    <button id="tlxNextBtn">Continue</button>
+    <p id="tlxHint" class="tlx-hint">Please rate all six scales to continue.</p>
+    <button id="tlxNextBtn" disabled>Continue</button>
   </div>
 
   <!-- 6. Results recap -->
@@ -288,7 +290,7 @@
     // What really happened in each episode, for the results screen
     const OUTCOMES = {};   // episode -> { exceeded: 0/1, normative: "GO"/"CANCEL" }
     const OUTCOMES_READY = fetch("../data/episodes.csv").then(r => r.text()).then(text => {
-      const lines = text.trim().split("\n"), cols = lines[0].split(",");
+      const lines = text.trim().split(/\r?\n/), cols = lines[0].split(",");
       const iEp = cols.indexOf("episode"), iEx = cols.indexOf("exceeded"), iNorm = cols.indexOf("normative");
       for (const line of lines.slice(1)) {
         const f = line.split(",");
@@ -384,7 +386,13 @@
         `Trial ${current + 1} of ${order.length} · ${conditionLabel}`;
       // The clock starts when the chart has actually been drawn
       vegaEmbed("#chart", makeSpec(order[current]), { actions: false })
-        .then(() => { shownAt = performance.now(); shownAtISO = new Date().toISOString(); });
+        .then(() => { shownAt = performance.now(); shownAtISO = new Date().toISOString(); })
+        .catch(err => {
+          // show the problem instead of an empty chart area
+          console.error(err);
+          document.getElementById("chart").textContent =
+            `The chart could not be drawn (${order[current]}): ${err.message}. Please tell the researcher.`;
+        });
     }
 
     function toCSV(rows) {
@@ -427,23 +435,29 @@
       return r.text().then(t => { if (t.startsWith("error")) throw new Error(t); return t; });
     }
 
-    // Send the results to the server; tries 3 times before falling back to a download
+    // Send the trial results and the NASA-TLX answers (two files) to the server; tries 3 times
+    // before falling back to a download. A file that was already saved is not sent again,
+    // so a retry never creates duplicates (P01_mixed_1.csv).
+    const saved = { trials: false, tlx: false };
+    function saveFile(key, name, rows) {
+      if (saved[key] || !rows.length) return Promise.resolve();
+      return fetch(backend("save", `mode=${MODE}&name=${name}`), { method: "POST", body: toCSV(rows) })
+        .then(readReply)
+        .then(() => { saved[key] = true; });
+    }
     function save(attempt = 1) {
       const status = document.getElementById("saveStatus");
       status.textContent = "Saving your answers...";
-      fetch(backend("save", `mode=${MODE}&name=${fileName()}`), { method: "POST", body: toCSV(results) })
-        .then(readReply)
-        .then(() => tlxResults.length
-          ? fetch(backend("save", `mode=${MODE}&name=${tlxFileName()}`), { method: "POST", body: toCSV(tlxResults) }).then(readReply)
-          : null)
+      saveFile("trials", fileName(), results)
+        .then(() => saveFile("tlx", tlxFileName(), tlxResults))
         .then(() => { status.textContent = "Your answers have been saved. Thank you!"; })
         .catch(() => {
           if (attempt < 3) {
             setTimeout(() => save(attempt + 1), 2000 * attempt);
           } else {
             status.textContent = "Could not save your answers automatically. Please download them with the button below and send the file to the researchers.";
-            download();
-            downloadTlx();
+            if (!saved.trials) download();
+            if (!saved.tlx) downloadTlx();
           }
         });
     }
@@ -461,19 +475,35 @@
       tlxShownAt = performance.now();
       document.getElementById("tlxTitle").textContent =
         `${condition === "boxplot" ? "Box plot" : "Spaghetti plot"} series — task workload`;
+      tlxTouched.clear();
       document.querySelectorAll("[data-tlx]").forEach(input => {
         input.value = 11;
         const value = document.querySelector(`[data-tlx-value="${input.dataset.tlx}"]`);
-        if (value) value.textContent = "11";
+        if (value) value.textContent = "–";   // no value until the participant rates it
       });
+      updateTlxNext();
       show("tlx");
     }
 
+    // Continue stays disabled until every slider has been rated, so an untouched
+    // slider is never saved as if it were a deliberate middle answer (11).
+    const tlxTouched = new Set();
+    function updateTlxNext() {
+      const all = document.querySelectorAll("[data-tlx]").length;
+      document.getElementById("tlxNextBtn").disabled = tlxTouched.size < all;
+      document.getElementById("tlxHint").classList.toggle("hidden", tlxTouched.size === all);
+    }
     document.querySelectorAll("[data-tlx]").forEach(input => {
-      input.oninput = () => {
+      // input = dragged or arrow keys; pointerdown = a click on the slider, which also
+      // counts when the participant deliberately keeps the middle value
+      const rate = () => {
+        tlxTouched.add(input.dataset.tlx);
         const value = document.querySelector(`[data-tlx-value="${input.dataset.tlx}"]`);
         if (value) value.textContent = input.value;
+        updateTlxNext();
       };
+      input.oninput = rate;
+      input.onpointerdown = rate;
     });
 
     document.getElementById("tlxNextBtn").onclick = () => {
@@ -485,12 +515,16 @@
         completed_in_s: ((performance.now() - tlxShownAt) / 1000).toFixed(2),
         timestamp: new Date().toISOString()
       };
-      document.querySelectorAll("[data-tlx]").forEach(input => {
-        row[input.dataset.tlx] = Number(input.value);
-      });
+      const scales = [...document.querySelectorAll("[data-tlx]")];
+      scales.forEach(input => { row[input.dataset.tlx] = Number(input.value); });
+      // Raw TLX = unweighted mean of the six scales (1-21)
+      row.raw_tlx = (scales.reduce((s, input) => s + Number(input.value), 0) / scales.length).toFixed(2);
       tlxResults.push(row);
       backup();
       if (tlxCondition === "boxplot") {
+        // back to the trial screen for the spaghetti series (it must be visible before
+        // the chart is drawn, otherwise the "container" size is 0)
+        show("trial");
         showTrial();
       } else {
         finish();
