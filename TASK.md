@@ -97,3 +97,4 @@ Narrative: slides suggest *"a heavily loaded helicopter that cannot fly in stron
 8. Pilot with 2 people → improve
 9. Finalise script → freeze prototype
 10. Finalise analysis
+

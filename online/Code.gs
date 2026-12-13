@@ -7,6 +7,7 @@
  *   -> type "Web app", Execute as "Me", Who has access "Anyone" -> copy the /exec URL
  *   into ONLINE_BACKEND in shared/common.js.
  *
+ *
  *   GET  ?action=next&mode=real&condition=boxplot   -> next participant number (e.g. "3")
  *   POST ?action=save&mode=real&name=P03_boxplot.csv  (body = CSV) -> "real/P03_boxplot.csv"
  */
