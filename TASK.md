@@ -72,10 +72,10 @@ Narrative: slides suggest *"a heavily loaded helicopter that cannot fly in stron
 | + NASA-TLX & comments | workload questionnaire, free comments |
 
 ## Experiment design
-- **Between-subjects** on visual encoding (different groups see different charts)
-- **Within-subjects** on trials (every participant does all 20 episodes)
-- **10 participants per encoding**, 20 per pair
-- **20 episodes**, fixed set, identical for all groups
+- **Within-subjects** on visual encoding: each participant sees 10 boxplot episodes followed by 10 spaghetti episodes
+- **Within-subjects** on trials (every participant sees all 20 episodes)
+- **20 participants total**
+- **20 episodes per participant**, from the fixed set of 20 episodes
 - **Latin square** on episode order
 - Protocol & statistics: see the dedicated classes
 

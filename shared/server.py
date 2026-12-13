@@ -1,10 +1,10 @@
 ﻿"""Serves the experiment and saves each participant's results into results/<mode>/.
 
 Run from the project folder:  python shared/server.py
-Then open experiment.html with a condition and a mode, e.g.
-    http://localhost:8000/shared/experiment.html?condition=spaghetti             test  (20 trials, not in git)
-    http://localhost:8000/shared/experiment.html?condition=spaghetti&mode=pilot  pilot (20 trials)
-    http://localhost:8000/shared/experiment.html?condition=boxplot&mode=real     real  (20 trials)
+Then open experiment.html with an optional mode, e.g.
+    http://localhost:8000/shared/experiment.html            test  (20 trials, not in git)
+    http://localhost:8000/shared/experiment.html?mode=pilot pilot (20 trials)
+    http://localhost:8000/shared/experiment.html?mode=real  real  (20 trials)
 """
 import http.server
 import os
@@ -55,12 +55,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         query = parse_qs(url.query)
         mode = query.get("mode", [""])[0]
         name = query.get("name", [""])[0]
-        # only accept names like P01_spaghetti.csv
-        if url.path != "/save" or mode not in MODES or not re.fullmatch(r"P\d+_[a-z]+\.csv", name):
+        # only accept names like P01_mixed.csv
+        if url.path != "/save" or mode not in MODES or not re.fullmatch(r"P\d+_[a-z_]+\.csv", name):
             return self.send_error(400, "bad file name or mode")
         body = self.rfile.read(int(self.headers["Content-Length"]))
 
-        # never overwrite: P01_spaghetti.csv -> P01_spaghetti_1.csv, _2, ...
+        # never overwrite: P01_mixed.csv -> P01_mixed_1.csv, _2, ...
         folder = os.path.join(RESULTS, mode)
         path = os.path.join(folder, name)
         n = 1
@@ -74,11 +74,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 print(f"Serving on port {PORT}  (Ctrl+C to stop)")
-for c in ("spaghetti", "boxplot"):
-    print(f"  {c}:")
-    print(f"    test:  http://localhost:{PORT}/shared/experiment.html?condition={c}")
-    print(f"    pilot: http://localhost:{PORT}/shared/experiment.html?condition={c}&mode=pilot")
-    print(f"    real:  http://localhost:{PORT}/shared/experiment.html?condition={c}&mode=real")
+print(f"  test:  http://localhost:{PORT}/shared/experiment.html")
+print(f"  pilot: http://localhost:{PORT}/shared/experiment.html?mode=pilot")
+print(f"  real:  http://localhost:{PORT}/shared/experiment.html?mode=real")
 print(f"  preview: http://localhost:{PORT}/shared/preview.html?condition=spaghetti&episode=E07")
 print(f"Results are saved in {RESULTS}\\<mode>")
 http.server.ThreadingHTTPServer(("", PORT), Handler).serve_forever()

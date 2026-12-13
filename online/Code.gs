@@ -7,8 +7,8 @@
  *   -> type "Web app", Execute as "Me", Who has access "Anyone" -> copy the /exec URL
  *   into ONLINE_BACKEND in shared/common.js.
  *
- *   GET  ?action=next&mode=real&condition=boxplot   -> next participant number (e.g. "3")
- *   POST ?action=save&mode=real&name=P03_boxplot.csv  (body = CSV) -> "real/P03_boxplot.csv"
+ *   GET  ?action=next&mode=real&condition=mixed   -> next participant number (e.g. "3")
+ *   POST ?action=save&mode=real&name=P03_mixed.csv  (body = CSV) -> "real/P03_mixed.csv"
  */
 const ROOT_FOLDER = "TAIM results";
 const MODES = ["test", "pilot", "real"];
@@ -47,7 +47,7 @@ function doGet(e) {
 
 function doPost(e) {
   const p = e.parameter;
-  if (p.action !== "save" || MODES.indexOf(p.mode) < 0 || !/^P\d+_[a-z]+\.csv$/.test(p.name || "")) {
+  if (p.action !== "save" || MODES.indexOf(p.mode) < 0 || !/^P\d+_[a-z_]+\.csv$/.test(p.name || "")) {
     return text("error: bad file name or mode");
   }
   const body = e.postData ? e.postData.contents : "";
@@ -57,7 +57,7 @@ function doPost(e) {
   lock.waitLock(20000);
   try {
     const folder = folderFor(p.mode);
-    // never overwrite: P01_boxplot.csv -> P01_boxplot_1.csv, _2, ...
+    // never overwrite: P01_mixed.csv -> P01_mixed_1.csv, _2, ...
     let name = p.name, n = 1;
     while (folder.getFilesByName(name).hasNext()) {
       name = p.name.replace(".csv", "_" + n + ".csv");
