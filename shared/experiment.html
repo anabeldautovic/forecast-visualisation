@@ -253,17 +253,35 @@
       badge.classList.remove("hidden");
     }
 
-    const EPISODES = ["E01","E02","E03","E04","E05","E06","E07","E08","E09","E10",
-                      "E11","E12","E13","E14","E15","E16","E17","E18","E19","E20"];
+    // The 20 episodes split into two balanced sets of 10 (see data/episodes.csv):
+    // each has 3 clear GO (p = 0), 2-3 clear CANCEL (p = 1) and 4-5 hard ones (p = 0.1-0.5).
+    //   A: normative 5 GO / 5 CANCEL, wind exceeded in 3     B: 4 GO / 6 CANCEL, exceeded in 4
+    const EPISODE_SETS = {
+      A: ["E01","E03","E05",  "E07","E09","E10","E13","E15",  "E17","E18"],
+      B: ["E02","E04","E06",  "E08","E11","E12","E14",        "E16","E19","E20"]
+    };
 
-    // Balanced Latin square: each participant number gets a different episode order
-    function latinOrder(pid) {
-      const n = EPISODES.length, r = (pid - 1) % n, order = [];
+    // Balanced Latin square row r of a list (n even): each position and each
+    // "follows" pair is balanced over n participants
+    function latinRow(list, r) {
+      const n = list.length, order = [];
       for (let j = 0; j < n; j++) {
         const k = j % 2 === 1 ? (j + 1) / 2 : (n - j / 2) % n;
-        order.push(EPISODES[(k + r) % n]);
+        order.push(list[(k + r) % n]);
       }
       return order;
+    }
+
+    // Box plots always come first. Odd participants see set A as box plots and set B as
+    // spaghetti, even participants the other way round, so the episodes are not confounded
+    // with the encoding. Within a set the order follows the Latin square; P01/P02 get row 0,
+    // P03/P04 row 1, ... so over 20 participants every set/encoding pair uses all 10 rows.
+    function setsFor(pid) {
+      return pid % 2 === 1 ? ["A", "B"] : ["B", "A"];   // [box-plot set, spaghetti set]
+    }
+    function episodeOrder(pid) {
+      const row = Math.floor((pid - 1) / 2) % TRIALS_PER_CONDITION;
+      return setsFor(pid).flatMap(s => latinRow(EPISODE_SETS[s], row));
     }
 
     function conditionForTrial(trialIndex) {
@@ -555,7 +573,7 @@
         .then(readReply)
         .then(n => {
           pid = Number(n);
-          order = latinOrder(pid).slice(0, N_TRIALS);
+          order = episodeOrder(pid);
           current = 0;
           experimentStart = performance.now();
           show("trial");
@@ -572,6 +590,7 @@
         participant: pid,
         mode: MODE,
         condition: conditionForTrial(current),
+        episode_set: setsFor(pid)[Math.floor(current / TRIALS_PER_CONDITION)],
         ...participantInfo,
         trial: current + 1,
         episode: order[current],
