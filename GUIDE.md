@@ -15,7 +15,7 @@ shared/        the experiment app used by both conditions:
                experiment.html, preview.html, server.py, common.js (episode data + class palette), lib/ (Vega)
 spaghetti/     IV-8 (Felicia, Anabel): spaghetti.js — the spaghetti chart
 boxplot/       IV-7 (Patricija, Hanga): boxplot.js — the box-plot chart
-results/       test/, pilot/, real/ — one CSV per participant (P01_spaghetti.csv, ...)
+results/       test/, pilot/, real/ — one CSV per participant (P01_mixed.csv, ...)
 analysis/      analyze.py (+ generated analysis_<mode>_*.csv)
 ```
 
@@ -31,17 +31,17 @@ Start the server from the project folder:
 ```
 python shared/server.py
 ```
-then open `experiment.html` with a **condition** and a **mode** (the server prints all links):
+then open `experiment.html` with an optional **mode** (the server prints all links):
 
-| mode | link (spaghetti; use `condition=boxplot` for box plots) | trials | saved in | in git |
+| mode | link | trials | saved in | in git |
 |---|---|---|---|---|
-| test | http://localhost:8000/shared/experiment.html?condition=spaghetti | 20 | `results/test/` | no |
-| pilot | http://localhost:8000/shared/experiment.html?condition=spaghetti&mode=pilot | 20 | `results/pilot/` | yes |
-| real | http://localhost:8000/shared/experiment.html?condition=spaghetti&mode=real | 20 | `results/real/` | yes |
+| test | http://localhost:8000/shared/experiment.html | 20 | `results/test/` | no |
+| pilot | http://localhost:8000/shared/experiment.html?mode=pilot | 20 | `results/pilot/` | yes |
+| real | http://localhost:8000/shared/experiment.html?mode=real | 20 | `results/real/` | yes |
 
-- **One app for both conditions:** the experiment around the chart (instructions, questions, timing, logging, order) and the data are shared. Each group designs its whole chart (axes, marks, reference lines, size) in `<condition>/<condition>.js`, plus the one sentence describing it.
-- The link without `&mode=` is always a **test** run, so a careless run never ends up in the real data. A link without `condition=` shows an error instead of starting.
-- Participant numbers are assigned automatically by the server, per condition (next free number: P01_spaghetti, P01_boxplot, …). Participants never type anything.
+- **One app for both conditions:** each participant sees 10 episodes as box plots, followed by 10 as spaghetti plots. The experiment, questions, timing, logging and episode order are shared.
+- The link without `&mode=` is always a **test** run, so a careless run never ends up in the real data.
+- Participant numbers are assigned automatically by the server (saved as `P01_mixed.csv`, etc.). Participants never type anything.
 - Preview any episode in any condition: http://localhost:8000/shared/preview.html?condition=spaghetti&episode=E19
 - Test/pilot show a small orange label in the corner; real shows nothing.
 - One participant at a time per server (numbers come from the saved files; an abandoned session doesn't use up a number).
@@ -51,16 +51,16 @@ then open `experiment.html` with a **condition** and a **mode** (the server prin
 The same app works hosted on any static site; only saving changes. On `localhost` results go to
 `results/<mode>/` through `server.py`; anywhere else they go to a Google Apps Script
 ([online/Code.gs](online/Code.gs)) that saves one CSV per participant in Google Drive, folder
-`TAIM results/<mode>/`, with the same file names (`P01_boxplot.csv`, ...).
+`TAIM results/<mode>/`, with the same file names (`P01_mixed.csv`, ...).
 
 ### Live links (GitHub Pages)
 Site: https://anabeldautovic.github.io/forecast-visualisation/
 
-| mode | box plot (IV-7) | spaghetti (IV-8) | saved in Drive |
-|---|---|---|---|
-| test | https://anabeldautovic.github.io/forecast-visualisation/shared/experiment.html?condition=boxplot | https://anabeldautovic.github.io/forecast-visualisation/shared/experiment.html?condition=spaghetti | `TAIM results/test/` |
-| pilot | https://anabeldautovic.github.io/forecast-visualisation/shared/experiment.html?condition=boxplot&mode=pilot | https://anabeldautovic.github.io/forecast-visualisation/shared/experiment.html?condition=spaghetti&mode=pilot | `TAIM results/pilot/` |
-| **real** (send these to participants) | https://anabeldautovic.github.io/forecast-visualisation/shared/experiment.html?condition=boxplot&mode=real | https://anabeldautovic.github.io/forecast-visualisation/shared/experiment.html?condition=spaghetti&mode=real | `TAIM results/real/` |
+| mode | experiment link (boxplot, then spaghetti) | saved in Drive |
+|---|---|---|
+| test | https://anabeldautovic.github.io/forecast-visualisation/shared/experiment.html | `TAIM results/test/` |
+| pilot | https://anabeldautovic.github.io/forecast-visualisation/shared/experiment.html?mode=pilot | `TAIM results/pilot/` |
+| **real** (send this to participants) | https://anabeldautovic.github.io/forecast-visualisation/shared/experiment.html?mode=real | `TAIM results/real/` |
 
 Preview any episode (no saving): https://anabeldautovic.github.io/forecast-visualisation/shared/preview.html?condition=boxplot&episode=E07
 (change `condition=` and `episode=E01` … `E20`).
@@ -76,14 +76,14 @@ After pushing a change, GitHub Pages needs a minute or two to update.
 2. *Deploy → New deployment* → type *Web app*, *Execute as: Me*, *Who has access: Anyone* → *Deploy*,
    allow the Drive permission (choose *Advanced → Go to project* if Google warns it is unverified).
 3. Copy the URL ending in `/exec` into `ONLINE_BACKEND` in `shared/common.js` and commit.
-4. Check it: opening `<exec URL>?action=next&mode=test&condition=boxplot` in a browser shows a number.
+4. Check it: opening `<exec URL>?action=next&mode=test&condition=mixed` in a browser shows a number.
 
 If you edit `Code.gs` later: *Deploy → Manage deployments → edit → Version: New version* (keeps the same URL).
 
 **2. Hosting:** any static host serving the project folder, e.g. GitHub Pages (needs a public repo:
 *Settings → Pages → Deploy from branch `main`, folder `/`*), or Netlify / Cloudflare Pages (work with a
-private repo; publish directory = project folder, no build command). Then the links are
-`<site>/shared/experiment.html?condition=boxplot&mode=real` (and `condition=spaghetti`).
+private repo; publish directory = project folder, no build command). Then the real link is
+`<site>/shared/experiment.html?mode=real`.
 
 **3. Results:** download the Drive folder `TAIM results/real/` into `results/real/` and run the analysis
 as usual.
@@ -137,8 +137,8 @@ All pipeline commands were run with the **default settings** (as the class agree
 - **No interaction** apart from answering; no tooltips, no Vega menu.
 - **Dark mode + class palette:** background `#000000`, text `#A8ACB0`, forecast marks `#5CCDBF`, limit line `#F4A654`, grid `#1B3537`, buttons `#1B3537` with `#B9F1EB` for the selected answer. Chart colours live in `COLORS` in `shared/common.js`; the page colours in the `<style>` of `experiment.html` use the same values.
 - **Task text:** helicopter narrative from the slides.
-- **Questions:** GO/CANCEL (required), confidence slider 50–100 % in steps of 5 (starts at 75), probability question on trials 4, 8, 12, 16, 20. Next is disabled until the required answers are given.
-- **Order:** balanced Latin square of the 20 episodes; participant N gets row N.
+- **Questions:** GO/CANCEL (required), confidence slider 50–100 % in steps of 5 (starts at 75), probability question on trials 2, 4, 6, 8, 10, 12, 14, 16, 18, 20. Next is disabled until the required answers are given.
+- **Order:** balanced Latin square of the 20 episodes; the first 10 are shown as box plots and the second 10 as spaghetti plots.
 - **Timing:** `decision_s` = chart drawn → GO/CANCEL click; `trial_s` = chart drawn → Next. Timestamps per trial: `shown_at` (chart drawn), `decided_at` (GO/CANCEL), `timestamp` (Next). `total_s` = Start → last Next, the same on every row.
 - **Results screen (end):** accuracy (against what really happened), the participant's total cost next to the normative cost (following the cost rule on the same episodes) and the hindsight cost (cancel only when the wind really exceeded), average decision time, total time; buttons Download my data (CSV) and Retake (hidden in real mode).
 - **All participants in one CSV:** `python analysis/analyze.py <mode>` combines every file in `results/<mode>/` into `analysis/analysis_<mode>_trials.csv`.

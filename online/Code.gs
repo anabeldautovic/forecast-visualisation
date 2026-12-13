@@ -48,7 +48,7 @@ function doGet(e) {
 
 function doPost(e) {
   const p = e.parameter;
-  if (p.action !== "save" || MODES.indexOf(p.mode) < 0 || !/^P\d+_[a-z]+\.csv$/.test(p.name || "")) {
+  if (p.action !== "save" || MODES.indexOf(p.mode) < 0 || !/^P\d+_[a-z_]+\.csv$/.test(p.name || "")) {
     return text("error: bad file name or mode");
   }
   const body = e.postData ? e.postData.contents : "";
@@ -58,7 +58,7 @@ function doPost(e) {
   lock.waitLock(20000);
   try {
     const folder = folderFor(p.mode);
-    // never overwrite: P01_boxplot.csv -> P01_boxplot_1.csv, _2, ...
+    // never overwrite: P01_mixed.csv -> P01_mixed_1.csv, _2, ...
     let name = p.name, n = 1;
     while (folder.getFilesByName(name).hasNext()) {
       name = p.name.replace(".csv", "_" + n + ".csv");

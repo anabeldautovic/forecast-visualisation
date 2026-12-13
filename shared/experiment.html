@@ -39,6 +39,13 @@
     .choice.selected, .scale.selected { background: #B9F1EB; color: #000000; border-color: #B9F1EB; }
     .scale { padding: 8px 16px; }
     .scale-labels { display: flex; justify-content: space-between; width: 300px; font-size: 13px; color: #494F5B; }
+    #tlx:not(.hidden) { max-width: 850px; margin: 0 auto; }
+    .tlx-row { margin: 18px 0; }
+    .tlx-row p { margin: 0 0 6px; }
+    .tlx-row input[type=range] { width: min(520px, 70vw); }
+    .tlx-labels { display: flex; justify-content: space-between; width: min(520px, 70vw);
+                  font-size: 13px; color: #494F5B; }
+    .tlx-value { color: #B9F1EB; font-variant-numeric: tabular-nums; }
     .consent-box { max-width: 700px; line-height: 1.5; border: 1px solid #494F5B; padding: 4px 20px; }
     label.check { display: flex; gap: 10px; align-items: flex-start; max-width: 700px; margin: 12px 0; cursor: pointer; }
     label.check input { width: auto; margin-top: 4px; }
@@ -68,7 +75,8 @@
          decisions when a forecast is uncertain, and whether the way the forecast is drawn changes
          those decisions.</p>
       <p>You will see 20 short wind forecasts and decide each time whether a helicopter can fly.
-         No knowledge of weather or statistics is needed. It takes about 15 minutes.</p>
+         The first 10 use box plots, followed by 10 using spaghetti plots. No knowledge of weather
+         or statistics is needed. It takes about 15 minutes.</p>
     </div>
     <button id="welcomeBtn">Continue</button>
   </div>
@@ -80,8 +88,9 @@
       <p><b>What the study is about.</b> This is a student study for the course Advanced Topics in
          Interaction and Multimedia (TAIM) at FEUP, University of Porto. We compare different ways
          of showing an uncertain wind forecast.</p>
-      <p><b>What you will do.</b> Answer a few questions about yourself, then look at 20 forecasts.
-         For each one you decide GO or CANCEL and say how confident you are. This takes about 15 minutes.</p>
+      <p><b>What you will do.</b> Answer a few questions about yourself, then look at 20 forecasts:
+         10 box plots followed by 10 spaghetti plots. For each one you decide GO or CANCEL and say
+         how confident you are. This takes about 15 minutes.</p>
       <p><b>Your data.</b> We record your answers, how long you take, your age and your background
          knowledge. We do not record your name or any other information that identifies you.
          The data is only used for this course project and is stored by the student team.</p>
@@ -160,6 +169,43 @@
     </div>
   </div>
 
+  <!-- NASA-TLX (Raw TLX): completed once after each 10-trial series -->
+  <div id="tlx" class="hidden">
+    <h2 id="tlxTitle">Task workload</h2>
+    <p>Rate how you experienced the series you just completed.</p>
+    <div class="tlx-row">
+      <p>Mental demand: How mentally demanding was the task? <span class="tlx-value" data-tlx-value="mental_demand">11</span></p>
+      <input type="range" min="1" max="21" step="1" value="11" data-tlx="mental_demand">
+      <div class="tlx-labels"><span>1 = Very low</span><span>21 = Very high</span></div>
+    </div>
+    <div class="tlx-row">
+      <p>Physical demand: How physically demanding was the task? <span class="tlx-value" data-tlx-value="physical_demand">11</span></p>
+      <input type="range" min="1" max="21" step="1" value="11" data-tlx="physical_demand">
+      <div class="tlx-labels"><span>1 = Very low</span><span>21 = Very high</span></div>
+    </div>
+    <div class="tlx-row">
+      <p>Temporal demand: How rushed or hurried was the pace? <span class="tlx-value" data-tlx-value="temporal_demand">11</span></p>
+      <input type="range" min="1" max="21" step="1" value="11" data-tlx="temporal_demand">
+      <div class="tlx-labels"><span>1 = Very low</span><span>21 = Very high</span></div>
+    </div>
+    <div class="tlx-row">
+      <p>Performance: How successful were you in accomplishing what you were asked? <span class="tlx-value" data-tlx-value="performance">11</span></p>
+      <input type="range" min="1" max="21" step="1" value="11" data-tlx="performance">
+      <div class="tlx-labels"><span>1 = Perfect</span><span>21 = Failure</span></div>
+    </div>
+    <div class="tlx-row">
+      <p>Effort: How hard did you have to work to accomplish your level of performance? <span class="tlx-value" data-tlx-value="effort">11</span></p>
+      <input type="range" min="1" max="21" step="1" value="11" data-tlx="effort">
+      <div class="tlx-labels"><span>1 = Very low</span><span>21 = Very high</span></div>
+    </div>
+    <div class="tlx-row">
+      <p>Frustration: How insecure, discouraged, irritated, stressed, or annoyed were you? <span class="tlx-value" data-tlx-value="frustration">11</span></p>
+      <input type="range" min="1" max="21" step="1" value="11" data-tlx="frustration">
+      <div class="tlx-labels"><span>1 = Very low</span><span>21 = Very high</span></div>
+    </div>
+    <button id="tlxNextBtn">Continue</button>
+  </div>
+
   <!-- 6. Results recap -->
   <div id="end" class="hidden">
     <h2>Thank you! Here are your results</h2>
@@ -174,6 +220,7 @@
     </table>
     <div>
       <button id="downloadBtn">Download my data (CSV)</button>
+      <button id="downloadTlxBtn">Download NASA-TLX (CSV)</button>
       <button id="retakeBtn">Retake</button>
     </div>
     <p id="saveStatus">Saving…</p>
@@ -182,23 +229,21 @@
   <script>
     const params = new URLSearchParams(location.search);
 
-    // Condition comes from the link: ?condition=spaghetti or ?condition=boxplot
-    const CONDITION = params.get("condition");
-    if (!(CONDITION in CHARTS)) {
-      document.body.innerHTML = `<p>Unknown condition. Add <b>?condition=${Object.keys(CHARTS).join("</b> or <b>?condition=")}</b> to the link.</p>`;
-      throw new Error("unknown condition");
-    }
-    if (typeof CHARTS[CONDITION].spec !== "function") {
-      document.body.innerHTML = `<p>The ${CONDITION} chart has not been written yet (${CONDITION}/${CONDITION}.js).</p>`;
+    const CONDITIONS = ["boxplot", "spaghetti"];
+    if (CONDITIONS.some(condition => !CHARTS[condition] || typeof CHARTS[condition].spec !== "function")) {
+      document.body.innerHTML = "<p>Both the boxplot and spaghetti charts must be available to run the experiment.</p>";
       throw new Error("empty chart");
     }
-    document.getElementById("chartDescription").textContent = CHARTS[CONDITION].description;
+    document.getElementById("chartDescription").textContent =
+      `First, 10 episodes are shown as box plots. Then, 10 episodes are shown as spaghetti plots. ` +
+      `${CHARTS.boxplot.description} ${CHARTS.spaghetti.description}`;
 
     // Mode comes from the link: &mode=pilot or &mode=real, anything else is a test run
     const requested = params.get("mode");
     const MODE = ["pilot", "real"].includes(requested) ? requested : "test";
-    // Every mode runs all 20 trials
-    const N_TRIALS = 20;
+    // Each run shows 10 episodes in each chart condition.
+    const TRIALS_PER_CONDITION = 10;
+    const N_TRIALS = CONDITIONS.length * TRIALS_PER_CONDITION;
 
     if (MODE !== "real") {
       const badge = document.getElementById("modeBadge");
@@ -219,18 +264,25 @@
       return order;
     }
 
+    function conditionForTrial(trialIndex) {
+      return CONDITIONS[Math.floor(trialIndex / TRIALS_PER_CONDITION)];
+    }
+
     function makeSpec(episode) {
-      return CHARTS[CONDITION].spec(episode);
+      return CHARTS[conditionForTrial(current)].spec(episode);
     }
 
     // Trial positions where question 3 (probability) is asked
-    const PROB_TRIALS = [4, 8, 12, 16, 20];
+    const PROB_TRIALS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
 
     let pid = null, order = [], current = 0, choice = null;
     let shownAt = null, decidedAt = null;
     // wall-clock times (ISO) of the same two moments, for the timestamps in the CSV
     let shownAtISO = null, decidedAtISO = null;
     const results = [];
+    const tlxResults = [];
+    let tlxCondition = null;
+    let tlxShownAt = null;
     let experimentStart = null;   // Start clicked (task begins)
 
     // What really happened in each episode, for the results screen
@@ -250,7 +302,7 @@
     };
 
     function show(id) {
-      for (const s of ["welcome", "consent", "declined", "demographics", "start", "trial", "end"]) {
+      for (const s of ["welcome", "consent", "declined", "demographics", "start", "trial", "tlx", "end"]) {
         document.getElementById(s).classList.toggle("hidden", s !== id);
       }
     }
@@ -327,7 +379,9 @@
       document.getElementById("prob").value = "";
       document.getElementById("probQ").classList.toggle("hidden", !askProb());
       updateNext();
-      document.getElementById("counter").textContent = `Trial ${current + 1} of ${order.length}`;
+      const conditionLabel = conditionForTrial(current) === "boxplot" ? "Box plot" : "Spaghetti";
+      document.getElementById("counter").textContent =
+        `Trial ${current + 1} of ${order.length} · ${conditionLabel}`;
       // The clock starts when the chart has actually been drawn
       vegaEmbed("#chart", makeSpec(order[current]), { actions: false })
         .then(() => { shownAt = performance.now(); shownAtISO = new Date().toISOString(); });
@@ -340,7 +394,10 @@
     }
 
     function fileName() {
-      return `P${String(pid).padStart(2, "0")}_${CONDITION}.csv`;
+      return `P${String(pid).padStart(2, "0")}_mixed.csv`;
+    }
+    function tlxFileName() {
+      return `P${String(pid).padStart(2, "0")}_mixed_nasa_tlx.csv`;
     }
 
     function download() {
@@ -348,6 +405,14 @@
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = `${MODE}_${fileName()}`;
+      a.click();
+    }
+    function downloadTlx() {
+      if (!tlxResults.length) return;
+      const blob = new Blob([toCSV(tlxResults)], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${MODE}_${tlxFileName()}`;
       a.click();
     }
 
@@ -368,13 +433,17 @@
       status.textContent = "Saving your answers...";
       fetch(backend("save", `mode=${MODE}&name=${fileName()}`), { method: "POST", body: toCSV(results) })
         .then(readReply)
-        .then(name => { status.textContent = LOCAL ? `Saved as results/${name}` : "Your answers have been saved. Thank you!"; })
+        .then(() => tlxResults.length
+          ? fetch(backend("save", `mode=${MODE}&name=${tlxFileName()}`), { method: "POST", body: toCSV(tlxResults) }).then(readReply)
+          : null)
+        .then(() => { status.textContent = "Your answers have been saved. Thank you!"; })
         .catch(() => {
           if (attempt < 3) {
             setTimeout(() => save(attempt + 1), 2000 * attempt);
           } else {
             status.textContent = "Could not save your answers automatically. Please download them with the button below and send the file to the researchers.";
             download();
+            downloadTlx();
           }
         });
     }
@@ -382,7 +451,51 @@
     // Backup copy in the browser, in case the page is closed before the download
     function backup() {
       try { localStorage.setItem(`${MODE}_${fileName()}`, toCSV(results)); } catch (e) {}
+      if (tlxResults.length) {
+        try { localStorage.setItem(`${MODE}_${tlxFileName()}`, toCSV(tlxResults)); } catch (e) {}
+      }
     }
+
+    function showTlx(condition) {
+      tlxCondition = condition;
+      tlxShownAt = performance.now();
+      document.getElementById("tlxTitle").textContent =
+        `${condition === "boxplot" ? "Box plot" : "Spaghetti plot"} series — task workload`;
+      document.querySelectorAll("[data-tlx]").forEach(input => {
+        input.value = 11;
+        const value = document.querySelector(`[data-tlx-value="${input.dataset.tlx}"]`);
+        if (value) value.textContent = "11";
+      });
+      show("tlx");
+    }
+
+    document.querySelectorAll("[data-tlx]").forEach(input => {
+      input.oninput = () => {
+        const value = document.querySelector(`[data-tlx-value="${input.dataset.tlx}"]`);
+        if (value) value.textContent = input.value;
+      };
+    });
+
+    document.getElementById("tlxNextBtn").onclick = () => {
+      const row = {
+        participant: pid,
+        mode: MODE,
+        condition: tlxCondition,
+        ...participantInfo,
+        completed_in_s: ((performance.now() - tlxShownAt) / 1000).toFixed(2),
+        timestamp: new Date().toISOString()
+      };
+      document.querySelectorAll("[data-tlx]").forEach(input => {
+        row[input.dataset.tlx] = Number(input.value);
+      });
+      tlxResults.push(row);
+      backup();
+      if (tlxCondition === "boxplot") {
+        showTrial();
+      } else {
+        finish();
+      }
+    };
 
     document.querySelectorAll(".choice").forEach(b => {
       b.onclick = () => {
@@ -404,7 +517,7 @@
     // The server hands out the next free participant number for this mode
     document.getElementById("startBtn").onclick = () => {
       Promise.all([RANGES_READY, OUTCOMES_READY])
-        .then(() => fetch(backend("next", `mode=${MODE}&condition=${CONDITION}`)))
+        .then(() => fetch(backend("next", `mode=${MODE}&condition=mixed`)))
         .then(readReply)
         .then(n => {
           pid = Number(n);
@@ -424,7 +537,7 @@
       results.push({
         participant: pid,
         mode: MODE,
-        condition: CONDITION,
+        condition: conditionForTrial(current),
         ...participantInfo,
         trial: current + 1,
         episode: order[current],
@@ -439,8 +552,9 @@
       });
       backup();
       current++;
-      if (current < order.length) showTrial();
-      else finish();
+      if (current === TRIALS_PER_CONDITION) showTlx("boxplot");
+      else if (current < order.length) showTrial();
+      else showTlx("spaghetti");
     };
 
     // ----- results recap -----
@@ -483,6 +597,7 @@
     }
 
     document.getElementById("downloadBtn").onclick = download;
+    document.getElementById("downloadTlxBtn").onclick = downloadTlx;
     // Retake: back to the welcome screen as a new participant (gets a new number)
     document.getElementById("retakeBtn").onclick = () => location.reload();
     // In real runs every participant does the task once
