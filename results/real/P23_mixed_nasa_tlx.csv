@@ -1,0 +1,3 @@
+participant,mode,condition,age,dataviz_exp,tech_exp,stats_knowledge,consent_at,completed_in_s,timestamp,mental_demand,physical_demand,temporal_demand,performance,effort,frustration,raw_tlx
+23,real,boxplot,22,3,5,2,2026-12-17T19:22:39.004Z,76.36,2026-12-17T19:30:37.605Z,6,1,1,13,6,10,6.17
+23,real,spaghetti,22,3,5,2,2026-12-17T19:22:39.004Z,24.52,2026-12-17T19:34:02.291Z,3,1,1,16,2,5,4.67
